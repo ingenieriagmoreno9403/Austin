@@ -174,38 +174,51 @@ class RequisicionController extends Controller
     {
         $data = $this->validarEncabezado($request);
         $partidas = $this->validarPartidas($request);
+        $quiereEnviar = $request->boolean('enviar');
 
-        $req = DB::transaction(function () use ($data, $partidas, $request) {
-            $userId = (int) auth()->id();
-            $tipoMeta = $this->resolverTipoParam($data['tipo_param_id'] ?? null);
-            $req = Requisicion::query()->create([
-                'folio' => $this->workflow->siguienteFolio(),
-                'solicitante_id' => $userId,
-                'departamento' => $tipoMeta['nombre'],
-                'tipo_param_id' => $tipoMeta['id'],
-                'centro_costo' => $data['centro_costo'] ?? null,
-                'almacen_destino' => null,
-                'prioridad' => $data['prioridad'] ?? 'normal',
-                'fecha_solicitud' => $data['fecha_solicitud'] ?? now()->toDateString(),
-                'fecha_requerida' => $data['fecha_requerida'] ?? null,
-                'justificacion' => $data['justificacion'] ?? null,
-                'estado' => 'borrador',
-                'created_by' => $userId,
-                'updated_by' => $userId,
-            ]);
-            $this->syncPartidas($req, $partidas);
-            $this->workflow->registrarHistorial($req, 'crear', null, 'borrador', 'Requisición creada', null, $userId);
+        try {
+            $req = DB::transaction(function () use ($data, $partidas, $request, $quiereEnviar) {
+                $userId = (int) auth()->id();
+                $tipoMeta = $this->resolverTipoParam($data['tipo_param_id'] ?? null);
+                $req = Requisicion::query()->create([
+                    'folio' => $this->workflow->siguienteFolio(),
+                    'solicitante_id' => $userId,
+                    'departamento' => $tipoMeta['nombre'],
+                    'tipo_param_id' => $tipoMeta['id'],
+                    'centro_costo' => $data['centro_costo'] ?? null,
+                    'almacen_destino' => null,
+                    'prioridad' => $data['prioridad'] ?? 'normal',
+                    'fecha_solicitud' => $data['fecha_solicitud'] ?? now()->toDateString(),
+                    'fecha_requerida' => $data['fecha_requerida'] ?? null,
+                    'justificacion' => $data['justificacion'] ?? null,
+                    'estado' => 'borrador',
+                    'created_by' => $userId,
+                    'updated_by' => $userId,
+                ]);
+                $this->syncPartidas($req, $partidas);
+                $this->workflow->registrarHistorial($req, 'crear', null, 'borrador', 'Requisición creada', null, $userId);
 
-            if ($request->boolean('enviar')) {
-                $this->workflow->enviar($req, $userId);
-            }
+                if ($quiereEnviar) {
+                    $this->workflow->enviar($req, $userId);
+                }
 
-            return $req;
-        });
+                return $req;
+            });
+        } catch (ValidationException $e) {
+            return back()
+                ->withInput()
+                ->withErrors($e->errors())
+                ->with('warning', collect($e->errors())->flatten()->first() ?: 'No se pudo enviar la requisición.');
+        }
+
+        $req = $req->fresh();
+        $enviada = $quiereEnviar && $req && $req->estaBloqueadaPorAutorizacion();
 
         return redirect()
             ->route('requisiciones.show', $req->id)
-            ->with('success', $request->boolean('enviar') ? 'Requisición enviada a autorización.' : 'Borrador guardado.');
+            ->with('success', $enviada
+                ? 'Requisición enviada a autorización. Ya no se puede editar hasta que la regresen.'
+                : 'Borrador guardado.');
     }
 
     public function show(int $id)
@@ -267,23 +280,9 @@ class RequisicionController extends Controller
 
         $reqFresh = $result['requisicion'];
         if ($result['autorizada_ahora'] && $reqFresh->estado === 'autorizada') {
-            $lic = \App\Models\Licitacion::query()->where('requisicion_id', $reqFresh->id)->first();
-            if ($lic) {
-                return redirect()
-                    ->route('licitaciones.editar', $lic->id)
-                    ->with('success', 'Niveles actualizados. Requisición autorizada; abriendo su licitación.');
-            }
-
-            // Crear licitación vía el mismo flujo POST (request sintético)
-            $sub = Request::create(
-                route('licitaciones.desdeRequisicion', $reqFresh->id),
-                'POST',
-                ['tipo_param_id' => $reqFresh->tipo_param_id]
-            );
-            $sub->setUserResolver(fn () => auth()->user());
-
-            return app(\App\Http\Controllers\LicitacionController::class)
-                ->storeDesdeRequisicion($sub, $reqFresh->id);
+            return redirect()
+                ->route('requisiciones.destino', $reqFresh->id)
+                ->with('success', 'Requisición autorizada. Elige el destino de compra.');
         }
 
         return redirect()
@@ -297,7 +296,7 @@ class RequisicionController extends Controller
         $userId = (int) auth()->id();
         if (! $req->esEditablePor($userId)) {
             return redirect()->route('requisiciones.show', $id)
-                ->with('warning', 'Solo puedes editar borradores o requisiciones devueltas.');
+                ->with('warning', 'Esta requisición ya no se puede editar. Solo se edita en borrador o si la regresan (devuelta).');
         }
 
         return view('requisiciones.form', array_merge($this->menuData(), $this->formCatalogos(), [
@@ -312,38 +311,52 @@ class RequisicionController extends Controller
         $req = Requisicion::query()->with('detalles')->findOrFail($id);
         $userId = (int) auth()->id();
         if (! $req->esEditablePor($userId)) {
-            return back()->with('warning', 'No puedes editar esta requisición.');
+            return redirect()->route('requisiciones.show', $id)
+                ->with('warning', 'No puedes editar esta requisición: ya fue enviada a autorización o no es tuya.');
         }
 
         $data = $this->validarEncabezado($request);
         $partidas = $this->validarPartidas($request);
+        $quiereEnviar = $request->boolean('enviar');
 
-        DB::transaction(function () use ($req, $data, $partidas, $request, $userId) {
-            $antes = $req->estado;
-            $tipoMeta = $this->resolverTipoParam($data['tipo_param_id'] ?? null);
-            $req->fill([
-                'departamento' => $tipoMeta['nombre'],
-                'tipo_param_id' => $tipoMeta['id'],
-                'centro_costo' => $data['centro_costo'] ?? null,
-                'almacen_destino' => null,
-                'prioridad' => $data['prioridad'] ?? 'normal',
-                'fecha_solicitud' => $data['fecha_solicitud'] ?? $req->fecha_solicitud,
-                'fecha_requerida' => $data['fecha_requerida'] ?? null,
-                'justificacion' => $data['justificacion'] ?? null,
-                'updated_by' => $userId,
-            ]);
-            $req->save();
-            $this->syncPartidas($req, $partidas);
-            $this->workflow->registrarHistorial($req, 'editar', $antes, $req->estado, 'Requisición actualizada', null, $userId);
+        try {
+            DB::transaction(function () use ($req, $data, $partidas, $userId, $quiereEnviar) {
+                $antes = $req->estado;
+                $tipoMeta = $this->resolverTipoParam($data['tipo_param_id'] ?? null);
+                $req->fill([
+                    'departamento' => $tipoMeta['nombre'],
+                    'tipo_param_id' => $tipoMeta['id'],
+                    'centro_costo' => $data['centro_costo'] ?? null,
+                    'almacen_destino' => null,
+                    'prioridad' => $data['prioridad'] ?? 'normal',
+                    'fecha_solicitud' => $data['fecha_solicitud'] ?? $req->fecha_solicitud,
+                    'fecha_requerida' => $data['fecha_requerida'] ?? null,
+                    'justificacion' => $data['justificacion'] ?? null,
+                    'updated_by' => $userId,
+                ]);
+                $req->save();
+                $this->syncPartidas($req, $partidas);
+                $this->workflow->registrarHistorial($req, 'editar', $antes, $req->estado, 'Requisición actualizada', null, $userId);
 
-            if ($request->boolean('enviar')) {
-                $this->workflow->enviar($req, $userId);
-            }
-        });
+                if ($quiereEnviar) {
+                    $this->workflow->enviar($req, $userId);
+                }
+            });
+        } catch (ValidationException $e) {
+            return back()
+                ->withInput()
+                ->withErrors($e->errors())
+                ->with('warning', collect($e->errors())->flatten()->first() ?: 'No se pudo enviar la requisición.');
+        }
+
+        $req->refresh();
+        $enviada = $quiereEnviar && $req->estaBloqueadaPorAutorizacion();
 
         return redirect()
             ->route('requisiciones.show', $id)
-            ->with('success', $request->boolean('enviar') ? 'Requisición enviada a autorización.' : 'Cambios guardados.');
+            ->with('success', $enviada
+                ? 'Requisición enviada a autorización. Ya no se puede editar hasta que la regresen.'
+                : 'Cambios guardados.');
     }
 
     public function enviar(int $id)
@@ -362,12 +375,166 @@ class RequisicionController extends Controller
     {
         $req = Requisicion::query()->findOrFail($id);
         try {
-            $this->workflow->autorizar($req, (int) auth()->id(), $request->input('comentario'));
+            $req = $this->workflow->autorizar($req, (int) auth()->id(), $request->input('comentario'));
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->with('warning', collect($e->errors())->flatten()->first());
         }
 
-        return back()->with('success', 'Autorización registrada.');
+        if ($req->estado === 'autorizada') {
+            return redirect()
+                ->route('requisiciones.destino', $req->id)
+                ->with('success', 'Requisición autorizada. Elige el destino de compra.');
+        }
+
+        return back()->with('success', 'Autorización registrada. Siguiente: '.$req->estadoLabel());
+    }
+
+    /**
+     * Pantalla para elegir Licitación u Orden de compra directa tras autorizar.
+     */
+    public function elegirDestino(int $id)
+    {
+        $req = Requisicion::query()->with(['detalles', 'licitacion', 'solicitante'])->findOrFail($id);
+        $userId = (int) auth()->id();
+        if (! $this->puedeVer($req, $userId)) {
+            abort(403);
+        }
+
+        if (! in_array($req->estado, ['autorizada', 'en_proceso_compra', 'atendida_parcial'], true)) {
+            return redirect()->route('requisiciones.show', $id)
+                ->with('warning', 'La requisición aún no está autorizada.');
+        }
+
+        if ($req->licitacion) {
+            return redirect()->route('licitaciones.editar', $req->licitacion->id)
+                ->with('success', 'Ya tiene licitación '.$req->licitacion->folio);
+        }
+
+        $ocExistente = null;
+        if (Schema::hasColumn('tblordencompra_enc', 'referencia_requisicion_id')) {
+            $ocExistente = DB::table('tblordencompra_enc')->where('referencia_requisicion_id', $req->id)->first();
+        }
+        if ($ocExistente) {
+            return redirect()->route('ordcompras.editar', $ocExistente->id)
+                ->with('success', 'Ya tiene orden de compra '.$ocExistente->folio);
+        }
+
+        $proveedores = DB::table('tblprovedores')
+            ->when(Schema::hasColumn('tblprovedores', 'estado'), fn ($q) => $q->where('estado', 'A'))
+            ->orderBy('nombre')
+            ->get(['id', 'nombre']);
+
+        return view('requisiciones.destino', array_merge($this->menuData(), [
+            'requisicion' => $req,
+            'proveedores' => $proveedores,
+        ]));
+    }
+
+    public function confirmarDestino(Request $request, int $id)
+    {
+        $req = Requisicion::query()->with('detalles')->findOrFail($id);
+        $userId = (int) auth()->id();
+        if (! $this->puedeVer($req, $userId)) {
+            abort(403);
+        }
+        if (! in_array($req->estado, ['autorizada', 'en_proceso_compra', 'atendida_parcial'], true)) {
+            return redirect()->route('requisiciones.show', $id)
+                ->with('warning', 'La requisición aún no está autorizada.');
+        }
+
+        $data = $request->validate([
+            'destino' => 'required|in:licitacion,oc_directa',
+            'proveedor_id' => 'nullable|integer|exists:tblprovedores,id',
+        ]);
+
+        if ($data['destino'] === 'licitacion') {
+            if (Schema::hasColumn('tbl_requisiciones', 'destino_compra')) {
+                $req->destino_compra = 'licitacion';
+                $req->save();
+            }
+
+            $sub = Request::create(
+                route('licitaciones.desdeRequisicion', $req->id),
+                'POST',
+                ['tipo_param_id' => $req->tipo_param_id]
+            );
+            $sub->setUserResolver(fn () => auth()->user());
+
+            return app(\App\Http\Controllers\LicitacionController::class)
+                ->storeDesdeRequisicion($sub, $req->id);
+        }
+
+        // OC directa
+        $request->validate([
+            'proveedor_id' => 'required|integer|exists:tblprovedores,id',
+        ], [
+            'proveedor_id.required' => 'Selecciona el proveedor para la orden de compra directa.',
+        ]);
+
+        $catalogadas = $req->detalles->filter(fn ($d) => ! empty($d->producto_id));
+        if ($catalogadas->isEmpty()) {
+            return back()->with('warning', 'No hay partidas catalogadas para generar la orden de compra.');
+        }
+
+        try {
+            $orden = DB::transaction(function () use ($req, $data, $catalogadas, $userId) {
+                if (Schema::hasColumn('tbl_requisiciones', 'destino_compra')) {
+                    $req->destino_compra = 'oc_directa';
+                }
+                if ($req->estado === 'autorizada') {
+                    $req->estado = 'en_proceso_compra';
+                }
+                $req->updated_by = $userId;
+                $req->save();
+
+                $payload = \App\Models\OrdenCompra::datosBorradorAutomatico([
+                    'folio' => mb_substr('OC-REQ-'.$req->folio, 0, 50),
+                    'nombre' => mb_substr('OC directa desde '.$req->folio, 0, 120),
+                    'descripcion_detalle' => $req->justificacion ?: ('Generada desde requisición '.$req->folio),
+                    'fecha_limite' => optional($req->fecha_requerida)->format('Y-m-d') ?: now()->addDays(7)->toDateString(),
+                    'proveedor_id' => (int) $data['proveedor_id'],
+                    'observaciones' => 'Origen: requisición '.$req->folio,
+                ]);
+                if (Schema::hasColumn('tblordencompra_enc', 'referencia_requisicion_id')) {
+                    $payload['referencia_requisicion_id'] = $req->id;
+                }
+
+                $orden = \App\Models\OrdenCompra::create($payload);
+
+                foreach ($catalogadas as $d) {
+                    $orden->detalles()->create([
+                        'producto_id' => $d->producto_id,
+                        'cantidad' => $d->cantidad,
+                        'cantidad_recibida' => 0,
+                        'unidad_medida' => $d->unidad_medida,
+                        'costo' => 0,
+                        'observaciones' => trim(implode(' · ', array_filter([
+                            $d->codigo,
+                            $d->especificaciones,
+                            $d->motivo,
+                        ]))) ?: null,
+                    ]);
+                }
+
+                $this->workflow->registrarHistorial(
+                    $req,
+                    'destino_oc',
+                    'autorizada',
+                    $req->estado,
+                    'Se generó OC directa #'.$orden->id,
+                    ['orden_compra_id' => $orden->id, 'proveedor_id' => (int) $data['proveedor_id']],
+                    $userId
+                );
+
+                return $orden;
+            });
+        } catch (\Throwable $e) {
+            return back()->with('warning', 'No se pudo crear la OC: '.$e->getMessage());
+        }
+
+        return redirect()
+            ->route('ordcompras.editar', $orden->id)
+            ->with('success', 'Orden de compra creada desde '.$req->folio.'. Completa precios y envíala.');
     }
 
     public function rechazar(Request $request, int $id)

@@ -103,36 +103,88 @@
         </div>
 
         @php
-            $condicionesTexto = trim((string) ($licitacion->condiciones ?? ''));
+            $condicionesTexto = trim((string) ($condicionesTexto ?? $licitacion->condiciones ?? ''));
             $condicionesAceptadas = !empty($condicionesAceptadas);
+            $condicionesRechazadas = !empty($condicionesRechazadas);
+            $bloqueoPrecios = $condicionesTexto !== '' && ! $condicionesAceptadas;
         @endphp
 
-        @if($condicionesTexto !== '')
-            <div class="row mb-3">
-                <div class="col-12">
-                    <div class="card border-warning">
-                        <div class="card-header bg-warning-subtle">
-                            <h6 class="mb-0 text-dark">
-                                <i class="fa-solid fa-file-contract me-1"></i>
-                                Condiciones / reglas de esta licitación
-                            </h6>
-                        </div>
-                        <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="card {{ $bloqueoPrecios ? 'border-warning' : ($condicionesRechazadas ? 'border-danger' : 'border-success') }}">
+                    <div class="card-header {{ $bloqueoPrecios ? 'bg-warning-subtle' : ($condicionesRechazadas ? 'bg-danger-subtle' : 'bg-success-subtle') }}">
+                        <h6 class="mb-0 text-dark">
+                            <i class="fa-solid fa-file-contract me-1"></i>
+                            Condiciones / reglas de esta licitación
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        @if($condicionesTexto === '')
+                            <div class="alert alert-info py-2 mb-0 small">
+                                Esta licitación aún no tiene reglas cargadas por Compras. Puedes cotizar, pero conviene que las definan al editar la licitación.
+                            </div>
+                        @else
+                            <p class="small text-muted mb-2">Léelas con atención. Sin aceptarlas <strong>no puedes capturar precios</strong>.</p>
                             <div class="border rounded p-3 bg-light" style="white-space: pre-wrap; max-height: 280px; overflow:auto;">{{ $condicionesTexto }}</div>
+
+                            @if(!empty($contextoRequisicion))
+                                <div class="mt-2 small text-muted">
+                                    <strong>Contexto requisición:</strong> {{ $contextoRequisicion }}
+                                </div>
+                            @endif
+
                             @if($condicionesAceptadas)
                                 <div class="alert alert-success py-2 mt-3 mb-0 small">
                                     <i class="fa-solid fa-check-circle me-1"></i>
-                                    Ya aceptaste estas condiciones
+                                    Aceptaste las reglas
                                     @if(!empty($condicionesAceptadasAt))
                                         el {{ \Carbon\Carbon::parse($condicionesAceptadasAt)->format('d/m/Y H:i') }}
                                     @endif.
+                                    Ya puedes capturar precios.
+                                </div>
+                            @elseif($condicionesRechazadas)
+                                <div class="alert alert-danger py-2 mt-3 mb-2 small">
+                                    <i class="fa-solid fa-ban me-1"></i>
+                                    Rechazaste las reglas
+                                    @if(!empty($condicionesRechazadasAt))
+                                        el {{ \Carbon\Carbon::parse($condicionesRechazadasAt)->format('d/m/Y H:i') }}
+                                    @endif.
+                                    <div class="mt-1"><strong>Motivo:</strong> {{ $condicionesRechazoMotivo ?? '—' }}</div>
+                                </div>
+                                <form method="post" action="{{ route('ext_licitaciones.condiciones.aceptar', [$licitacion->id, $proveedor_id]) }}" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        <i class="fa-solid fa-check"></i> Cambiar de opinión y aceptar
+                                    </button>
+                                </form>
+                            @else
+                                <div class="row g-3 mt-2">
+                                    <div class="col-md-6">
+                                        <form method="post" action="{{ route('ext_licitaciones.condiciones.aceptar', [$licitacion->id, $proveedor_id]) }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn-success w-100">
+                                                <i class="fa-solid fa-check"></i> Acepto las reglas y deseo cotizar
+                                            </button>
+                                        </form>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <form method="post" action="{{ route('ext_licitaciones.condiciones.rechazar', [$licitacion->id, $proveedor_id]) }}">
+                                            @csrf
+                                            <label class="form-label small mb-1">Si no aceptas, indica el motivo</label>
+                                            <textarea name="motivo" class="form-control form-control-sm mb-2" rows="2" required
+                                                      placeholder="Ej. No puedo cumplir el plazo de entrega…"></textarea>
+                                            <button type="submit" class="btn btn-outline-danger w-100">
+                                                <i class="fa-solid fa-xmark"></i> No acepto
+                                            </button>
+                                        </form>
+                                    </div>
                                 </div>
                             @endif
-                        </div>
+                        @endif
                     </div>
                 </div>
             </div>
-        @endif
+        </div>
 
         <div class="row">
             <div class="col-md-12">
@@ -146,31 +198,24 @@
                         </div>
                     </div>
                     <div class="card-body">
+                        @if($bloqueoPrecios)
+                            <div class="alert alert-warning py-2">
+                                <i class="fa-solid fa-lock me-1"></i>
+                                La captura de precios está bloqueada hasta que <strong>aceptes las reglas</strong> de arriba.
+                            </div>
+                        @endif
                         
                         <form action="/ext_licitaciones/update/{{$licitacion->id}}/{{$proveedor_id}}" 
                               method="POST"
                               enctype="multipart/form-data" 
                               class="g-3 needs-validation form"
                               id="licitacionForm" 
-                              novalidate>
+                              novalidate
+                              @if($bloqueoPrecios) onsubmit="alert('Debes aceptar las reglas antes de guardar precios.'); return false;" @endif>
                             @csrf
 
                             <!-- Campo oculto para guardar borrador -->
                             <input type="hidden" name="is_draft" id="is_draft" value="0">
-
-                            @if($condicionesTexto !== '' && ! $condicionesAceptadas)
-                                <div class="alert alert-warning">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" value="1"
-                                               name="acepto_condiciones" id="acepto_condiciones" required>
-                                        <label class="form-check-label" for="acepto_condiciones">
-                                            He leído y <strong>acepto las condiciones / reglas</strong> de esta licitación para poder cotizar.
-                                        </label>
-                                    </div>
-                                </div>
-                            @elseif($condicionesTexto !== '')
-                                <input type="hidden" name="acepto_condiciones" value="1">
-                            @endif
 
                             <!-- Implementación LiveWire -->
                             @php
@@ -190,7 +235,7 @@
                             @endphp
                             @livewire('licitacion-detalle-prov-ext', [
                                 'detalle' => old('detalle', $detalle ?? []),
-                                'sololectura' => false,
+                                'sololectura' => $bloqueoPrecios,
                                 'licitacion_id' => $licitacion_id,
                                 'proveedor_id' => $proveedor_id,
                                 'fleteInterno' => $flete_interno ?? 0,
@@ -244,7 +289,8 @@
                                         <i class="fa-solid fa-arrow-left"></i>&nbsp; Salir
                                     </a>
                                     
-                                    <button type="submit" class="btn btn-baseColor fs-8" id="btnGuardar">
+                                    <button type="submit" class="btn btn-baseColor fs-8" id="btnGuardar"
+                                            @if($bloqueoPrecios) disabled title="Acepta las reglas para poder guardar precios" @endif>
                                         <i class="fa-solid fa-check"></i> Guardar cambios
                                     </button>
                                     

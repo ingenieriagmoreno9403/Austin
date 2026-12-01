@@ -61,6 +61,7 @@ class Requisicion extends Model
         'fecha_requerida',
         'justificacion',
         'estado',
+        'destino_compra',
         'ruta_id',
         'nivel_actual_orden',
         'responsable_actual_id',
@@ -146,6 +147,10 @@ class Requisicion extends Model
         return self::PRIORIDADES[$this->prioridad] ?? $this->prioridad;
     }
 
+    /**
+     * Solo el solicitante puede editar, y únicamente en borrador o cuando la regresaron (devuelta).
+     * Enviada a autorización / reenviada / autorizada / etc. quedan bloqueadas.
+     */
     public function esEditablePor(int $userId): bool
     {
         if ((int) $this->solicitante_id !== $userId) {
@@ -153,5 +158,19 @@ class Requisicion extends Model
         }
 
         return in_array($this->estado, ['borrador', 'devuelta'], true);
+    }
+
+    public function estaBloqueadaPorAutorizacion(): bool
+    {
+        return in_array($this->estado, [
+            'pendiente_autorizacion',
+            'reenviada',
+            'autorizada',
+            'en_proceso_compra',
+            'atendida_parcial',
+            'atendida',
+            'rechazada',
+            'cancelada',
+        ], true);
     }
 }

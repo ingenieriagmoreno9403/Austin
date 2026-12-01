@@ -690,11 +690,15 @@
                             <h6>Contrato</h6>
                             <p class="np-note">Opcional. Si lo dejas vacío, las compras siguen igual.</p>
                             <div class="row g-3">
-                                <div class="col-md-3">
+                                <div class="col-md-2">
                                     <label class="form-label" for="alta_contrato_valor">Valor tope</label>
                                     <input type="number" step="0.01" min="0" id="alta_contrato_valor" name="contrato_valor" class="form-control">
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-2">
+                                    <label class="form-label" for="alta_contrato_oc_max">OC previstas</label>
+                                    <input type="number" step="1" min="1" id="alta_contrato_oc_max" name="contrato_oc_max" class="form-control" placeholder="Ej. 30">
+                                </div>
+                                <div class="col-md-2">
                                     <label class="form-label" for="alta_contrato_inicio">Inicio</label>
                                     <input type="date" id="alta_contrato_inicio" name="contrato_inicio" class="form-control">
                                 </div>

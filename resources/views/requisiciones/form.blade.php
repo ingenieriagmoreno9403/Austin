@@ -52,6 +52,7 @@
 @php
     $edit = (bool) $requisicion;
     $prioridadSel = old('prioridad', $requisicion->prioridad ?? 'normal');
+    $estadoActual = $requisicion->estado ?? 'borrador';
 @endphp
 
 <div class="container-fluid format_page">
@@ -67,11 +68,22 @@
                             {{ $edit ? ('Editar '.$requisicion->folio) : 'Nueva requisición' }}
                         </h2>
                         <p class="text-muted mb-0">
-                            {{ $edit ? 'Modifica encabezado y partidas del borrador' : 'Captura necesidad con partidas y justificación' }}
+                            @if($edit && $estadoActual === 'devuelta')
+                                Te la regresaron: corrige y vuelve a enviar.
+                            @elseif($edit)
+                                Solo editable en borrador. Al enviarla a autorización se bloquea.
+                            @else
+                                Captura necesidad con partidas y justificación
+                            @endif
                         </p>
                     </div>
                 </div>
-                <div class="header-actions">
+                <div class="header-actions d-flex align-items-center gap-2">
+                    @if($edit)
+                        <span class="badge {{ $estadoActual === 'devuelta' ? 'bg-warning text-dark' : 'bg-secondary' }}">
+                            {{ $requisicion->estadoLabel() }}
+                        </span>
+                    @endif
                     <a href="{{ $edit ? route('requisiciones.show', $requisicion->id) : route('requisiciones.index') }}"
                        class="btn btn-outline-secondary">
                         <i class="fa-solid fa-arrow-left me-1"></i> Volver
@@ -81,9 +93,17 @@
         </div>
     </div>
 
+    @if(session('warning'))
+        <div class="alert alert-warning py-2">{{ session('warning') }}</div>
+    @endif
     @if($errors->any())
         <div class="alert alert-danger py-2">
             <ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+        </div>
+    @endif
+    @if($edit && $estadoActual === 'devuelta')
+        <div class="alert alert-warning py-2 small">
+            Esta requisición fue <strong>devuelta</strong>. Puedes editarla y enviarla de nuevo.
         </div>
     @endif
 

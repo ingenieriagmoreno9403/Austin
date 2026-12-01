@@ -271,6 +271,9 @@ class ProveedorController extends Controller
             $tblproveedorres->homologacion = HomologacionProveedor::normalizar($request->post('homologacion', 'aprobado'));
             $tblproveedorres->preferido = $request->post('preferido') ? 1 : 0;
             $tblproveedorres->contrato_valor = $request->filled('contrato_valor') ? $request->post('contrato_valor') : null;
+            if (\Illuminate\Support\Facades\Schema::hasColumn('tblprovedores', 'contrato_oc_max')) {
+                $tblproveedorres->contrato_oc_max = $request->filled('contrato_oc_max') ? (int) $request->post('contrato_oc_max') : null;
+            }
             $tblproveedorres->contrato_inicio = $request->filled('contrato_inicio') ? $request->post('contrato_inicio') : null;
             $tblproveedorres->contrato_fin = $request->filled('contrato_fin') ? $request->post('contrato_fin') : null;
             $tblproveedorres->categoria_id = $this->resolverCategoria($request);
@@ -305,7 +308,18 @@ class ProveedorController extends Controller
             $documentos = DB::table('tblproveedor_documentos')->where('proveedor_id', $id)->orderBy('vigencia')->get();
             $acciones = DB::table('tblproveedor_acciones')->where('proveedor_id', $id)->orderByDesc('id')->get();
             $categorias = $this->categoriasProveedor();
-            return view('proveedores/edit_proveedor', compact('varpantallas', 'varsubmenus', 'varlistausers', 'proveedores','idproveedor','documentos','acciones','categorias'));
+            $secuenciaAcuerdo = $this->docsService->secuenciaAcuerdo((int) $id);
+            return view('proveedores/edit_proveedor', compact(
+                'varpantallas',
+                'varsubmenus',
+                'varlistausers',
+                'proveedores',
+                'idproveedor',
+                'documentos',
+                'acciones',
+                'categorias',
+                'secuenciaAcuerdo'
+            ));
         
         } catch (\Illuminate\Database\QueryException $ex){
             Log::info($ex->getMessage());
@@ -345,6 +359,9 @@ class ProveedorController extends Controller
             $tblproveedor->homologacion = HomologacionProveedor::normalizar($request->post('homologacion', 'aprobado'));
             $tblproveedor->preferido = $request->post('preferido') ? 1 : 0;
             $tblproveedor->contrato_valor = $request->filled('contrato_valor') ? $request->post('contrato_valor') : null;
+            if (\Illuminate\Support\Facades\Schema::hasColumn('tblprovedores', 'contrato_oc_max')) {
+                $tblproveedor->contrato_oc_max = $request->filled('contrato_oc_max') ? (int) $request->post('contrato_oc_max') : null;
+            }
             $tblproveedor->contrato_inicio = $request->filled('contrato_inicio') ? $request->post('contrato_inicio') : null;
             $tblproveedor->contrato_fin = $request->filled('contrato_fin') ? $request->post('contrato_fin') : null;
             $tblproveedor->categoria_id = $this->resolverCategoria($request);

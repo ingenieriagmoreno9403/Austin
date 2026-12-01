@@ -51,6 +51,7 @@ class ProveedorSelector extends Component
 
     public function agregar($id)
     {
+        $id = (int) $id;
         $proveedor = Proveedor::find($id);
         if (! $proveedor || ! HomologacionProveedor::puedeInvitar($proveedor->homologacion ?? null)) {
             $this->dispatchBrowserEvent('proveedores-no-validos', [
@@ -59,7 +60,7 @@ class ProveedorSelector extends Component
             return;
         }
 
-        $docEstado = $this->docsService()->estado((int) $id);
+        $docEstado = $this->docsService()->estado($id);
         if (! $docEstado['puede_invitar']) {
             $extra = $docEstado['faltantes'] ? (' Faltan: '.implode(', ', $docEstado['faltantes']).'.') : '';
             if (in_array($docEstado['contrato_estado'], ['vencido', 'por_vencer', 'sin_contrato'], true)) {
@@ -71,14 +72,37 @@ class ProveedorSelector extends Component
             return;
         }
 
-        if (!in_array($id, $this->proveedoresSeleccionados)) {
-            $this->proveedoresSeleccionados[] = $id;
+        $seleccion = array_map('intval', $this->proveedoresSeleccionados);
+        if (! in_array($id, $seleccion, true)) {
+            $seleccion[] = $id;
         }
+        $this->proveedoresSeleccionados = array_values($seleccion);
+        $this->persistirInvitados();
     }
 
     public function quitar($id)
     {
-        $this->proveedoresSeleccionados = array_diff($this->proveedoresSeleccionados, [$id]);
+        $id = (int) $id;
+        $this->proveedoresSeleccionados = array_values(array_filter(
+            array_map('intval', $this->proveedoresSeleccionados),
+            fn ($x) => $x !== $id
+        ));
+        $this->persistirInvitados();
+    }
+
+    /**
+     * Guarda invitados al instante (no esperar al Guardar de la licitación).
+     */
+    protected function persistirInvitados(): void
+    {
+        if (! $this->licitacionId || $this->sololectura) {
+            return;
+        }
+
+        $ids = array_values(array_unique(array_map('intval', $this->proveedoresSeleccionados)));
+        Licitacion::findOrFail($this->licitacionId)
+            ->proveedores()
+            ->sync($ids);
     }
 
     public function rules()
@@ -142,7 +166,13 @@ class ProveedorSelector extends Component
                 $validos[] = $id;
             }
 
-            $this->proveedoresSeleccionados = $validos;
+            $this->proveedoresSeleccionados = array_values($validos);
+
+            if ($this->licitacionId) {
+                Licitacion::findOrFail($this->licitacionId)
+                    ->proveedores()->sync($this->proveedoresSeleccionados);
+            }
+
             if ($rechazados || $rechazadosDocs) {
                 $msg = [];
                 if ($rechazados) {
@@ -152,17 +182,14 @@ class ProveedorSelector extends Component
                     $msg[] = 'Documentos/contrato: '.implode(', ', $rechazadosDocs);
                 }
                 $this->dispatchBrowserEvent('proveedores-no-validos', [
-                    'mensaje' => 'No se invitaron — '.implode(' · ', $msg).'.'
+                    'mensaje' => 'Algunos no se invitaron — '.implode(' · ', $msg).'.'
                 ]);
-                return;
+                if (count($validos) < 1) {
+                    return;
+                }
             }
 
             $this->validate();
-
-            if ($this->licitacionId) {
-                Licitacion::findOrFail($this->licitacionId)
-                    ->proveedores()->sync($this->proveedoresSeleccionados);
-            }
 
             // Enviar evento para indicar que todo está listo para enviar el formulario
             $this->dispatchBrowserEvent('proveedores-validos');

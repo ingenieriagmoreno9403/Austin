@@ -74,7 +74,7 @@
 <div class="container-fluid format_page">
     <div class="row mb-3">
         <div class="col-12">
-            <div class="d-flex justify-content-between align-items-center header">
+            <div class="d-flex justify-content-between align-items-center header flex-wrap gap-2">
                 <div class="d-flex align-items-center">
                     <div class="header-icon me-3">
                         <i class="fa-solid fa-clock-rotate-left"></i>
@@ -84,6 +84,9 @@
                         <p class="text-muted mb-0">Productos comprados en órdenes de compra, por proveedor.</p>
                     </div>
                 </div>
+                <a href="{{ route('compras.reportes.index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-chart-column"></i> Reportes KPI
+                </a>
             </div>
         </div>
     </div>

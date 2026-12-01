@@ -741,8 +741,22 @@ class LicitacionController extends Controller
             $proveedores = DB::table('tbllicitacion_proveedor as lp')
                 ->join('tblprovedores as p', 'p.id', '=', 'lp.proveedor_id')
                 ->where('lp.licitacion_id', $id)
-                ->select('p.id', 'p.nombre')
+                ->select(
+                    'p.id',
+                    'p.nombre',
+                    'lp.condiciones_aceptadas',
+                    'lp.condiciones_aceptadas_at',
+                    'lp.condiciones_rechazadas',
+                    'lp.condiciones_rechazo_motivo',
+                    'lp.condiciones_rechazadas_at'
+                )
                 ->get();
+
+            $condicionesTexto = trim((string) ($licitacion->condiciones ?? ''));
+            if ($condicionesTexto === '' && ! empty($licitacion->requisicion_id)) {
+                $just = DB::table('tbl_requisiciones')->where('id', $licitacion->requisicion_id)->value('justificacion');
+                $condicionesTexto = trim((string) ($just ?? ''));
+            }
 
             // Obtener todos los productos de la licitación
             $productos = DB::table('tbllicitacion_det as ld')
@@ -818,7 +832,8 @@ class LicitacionController extends Controller
                 'totalesPorProveedor',
                 'sugerencia',
                 'paramPrecioId',
-                'precioDesdeCotizacion'
+                'precioDesdeCotizacion',
+                'condicionesTexto'
             ));
         } catch(\Exception $ex) {
             return back()->with("warningBD", "Error al cargar la licitación: " . $ex->getMessage());

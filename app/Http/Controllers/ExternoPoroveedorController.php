@@ -478,6 +478,11 @@ class ExternoPoroveedorController extends Controller
                 ->first();
             $condicionesAceptadas = (bool) ($relProv->condiciones_aceptadas ?? false);
             $condicionesAceptadasAt = $relProv->condiciones_aceptadas_at ?? null;
+            $condicionesRechazadas = (bool) ($relProv->condiciones_rechazadas ?? false);
+            $condicionesRechazoMotivo = $relProv->condiciones_rechazo_motivo ?? null;
+            $condicionesRechazadasAt = $relProv->condiciones_rechazadas_at ?? null;
+
+            [$condicionesTexto, $contextoRequisicion] = $this->resolverCondicionesLicitacion($licitacion);
 
             return view('proveedorext.showexterno', compact(
                 'proveedor_id',
@@ -496,8 +501,13 @@ class ExternoPoroveedorController extends Controller
                 'paramPrecioId',
                 'scoresProveedor',
                 'totalCotizadoProveedor',
+                'condicionesTexto',
+                'contextoRequisicion',
                 'condicionesAceptadas',
-                'condicionesAceptadasAt'
+                'condicionesAceptadasAt',
+                'condicionesRechazadas',
+                'condicionesRechazoMotivo',
+                'condicionesRechazadasAt'
             ));
 
         // } catch (\Illuminate\Database\QueryException $ex) {
@@ -770,25 +780,15 @@ class ExternoPoroveedorController extends Controller
                     ]);
             }
 
-            // Condiciones definidas por quien creó la licitación
-            $condicionesTexto = trim((string) ($licitacion->condiciones ?? ''));
+            // Condiciones: sin aceptación previa no se permiten precios
+            [$condicionesTexto] = $this->resolverCondicionesLicitacion($licitacion);
             if ($condicionesTexto !== '') {
                 $yaAcepto = (bool) DB::table('tbllicitacion_proveedor')
                     ->where('licitacion_id', $id)
                     ->where('proveedor_id', $proveedor->id)
                     ->value('condiciones_aceptadas');
-                if (! $yaAcepto && ! $request->boolean('acepto_condiciones')) {
-                    return back()->with('warningBD', 'Debes aceptar las condiciones de la licitación para cotizar.');
-                }
-                if (! $yaAcepto && $request->boolean('acepto_condiciones')) {
-                    DB::table('tbllicitacion_proveedor')
-                        ->where('licitacion_id', $id)
-                        ->where('proveedor_id', $proveedor->id)
-                        ->update([
-                            'condiciones_aceptadas' => 1,
-                            'condiciones_aceptadas_at' => now(),
-                            'updated_at' => now(),
-                        ]);
+                if (! $yaAcepto) {
+                    return back()->with('warningBD', 'Debes aceptar las reglas de la licitación antes de capturar precios.');
                 }
             }
 
@@ -850,5 +850,86 @@ class ExternoPoroveedorController extends Controller
         return (int) $propio;
     }
 
+    /**
+     * @return array{0:string,1:?string} [condiciones, contextoRequisicion]
+     */
+    private function resolverCondicionesLicitacion($licitacion): array
+    {
+        $texto = trim((string) ($licitacion->condiciones ?? ''));
+        $contexto = null;
 
+        if (! empty($licitacion->requisicion_id)) {
+            $req = DB::table('tbl_requisiciones')->where('id', $licitacion->requisicion_id)->first();
+            if ($req) {
+                $just = trim((string) ($req->justificacion ?? ''));
+                if ($just !== '') {
+                    $contexto = $just;
+                }
+            }
+        }
+
+        return [$texto, $contexto];
+    }
+
+    public function aceptarCondiciones($id, $id_prov)
+    {
+        $proveedorId = $this->proveedorParaPrecios($id_prov, $id);
+        if ($proveedorId instanceof \Illuminate\Http\RedirectResponse) {
+            return $proveedorId;
+        }
+
+        $licitacion = Licitacion::findOrFail($id);
+        [$texto] = $this->resolverCondicionesLicitacion($licitacion);
+        if ($texto === '') {
+            return back()->with('warningBD', 'Esta licitación no tiene reglas definidas.');
+        }
+
+        DB::table('tbllicitacion_proveedor')
+            ->where('licitacion_id', $id)
+            ->where('proveedor_id', $proveedorId)
+            ->update([
+                'condiciones_aceptadas' => 1,
+                'condiciones_aceptadas_at' => now(),
+                'condiciones_rechazadas' => 0,
+                'condiciones_rechazo_motivo' => null,
+                'condiciones_rechazadas_at' => null,
+                'updated_at' => now(),
+            ]);
+
+        return back()->with('success', 'Reglas aceptadas. Ya puedes capturar y guardar tus precios.');
+    }
+
+    public function rechazarCondiciones(Request $request, $id, $id_prov)
+    {
+        $request->validate([
+            'motivo' => 'required|string|min:5|max:2000',
+        ], [
+            'motivo.required' => 'Indica el motivo por el que no aceptas las reglas.',
+        ]);
+
+        $proveedorId = $this->proveedorParaPrecios($id_prov, $id);
+        if ($proveedorId instanceof \Illuminate\Http\RedirectResponse) {
+            return $proveedorId;
+        }
+
+        $licitacion = Licitacion::findOrFail($id);
+        [$texto] = $this->resolverCondicionesLicitacion($licitacion);
+        if ($texto === '') {
+            return back()->with('warningBD', 'Esta licitación no tiene reglas definidas.');
+        }
+
+        DB::table('tbllicitacion_proveedor')
+            ->where('licitacion_id', $id)
+            ->where('proveedor_id', $proveedorId)
+            ->update([
+                'condiciones_aceptadas' => 0,
+                'condiciones_aceptadas_at' => null,
+                'condiciones_rechazadas' => 1,
+                'condiciones_rechazo_motivo' => trim((string) $request->input('motivo')),
+                'condiciones_rechazadas_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        return back()->with('warningBD', 'Registramos que no aceptas las reglas. No podrás cotizar hasta aceptarlas.');
+    }
 }

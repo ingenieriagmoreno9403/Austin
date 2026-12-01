@@ -191,6 +191,49 @@
         }
     </style>
 
+    {{-- Reglas de la licitación --}}
+    @php $condicionesTexto = trim((string) ($condicionesTexto ?? $licitacion->condiciones ?? '')); @endphp
+    <div class="card mb-3 {{ $condicionesTexto !== '' ? 'border-warning' : '' }}">
+        <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h6 class="mb-0 text-dark">
+                <i class="fa-solid fa-file-contract me-1"></i>
+                Reglas / condiciones de la licitación
+            </h6>
+            <a href="{{ route('licitaciones.editar', $licitacion->id) }}" class="btn btn-sm btn-outline-secondary">Editar reglas</a>
+        </div>
+        <div class="card-body">
+            @if($condicionesTexto === '')
+                <div class="alert alert-info py-2 mb-0 small">No hay reglas capturadas aún. Defínelas al editar la licitación.</div>
+            @else
+                <div class="border rounded p-3 bg-light mb-3" style="white-space: pre-wrap; max-height: 220px; overflow:auto;">{{ $condicionesTexto }}</div>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach($proveedores as $provReg)
+                        @php
+                            $acepto = !empty($provReg->condiciones_aceptadas);
+                            $rechazo = !empty($provReg->condiciones_rechazadas);
+                        @endphp
+                        <div class="border rounded px-2 py-1 small {{ $acepto ? 'border-success bg-success-subtle' : ($rechazo ? 'border-danger bg-danger-subtle' : 'border-secondary') }}">
+                            <strong>{{ $provReg->nombre }}:</strong>
+                            @if($acepto)
+                                <span class="badge bg-success">Aceptó</span>
+                                @if(!empty($provReg->condiciones_aceptadas_at))
+                                    <span class="text-muted">{{ \Carbon\Carbon::parse($provReg->condiciones_aceptadas_at)->format('d/m/Y H:i') }}</span>
+                                @endif
+                            @elseif($rechazo)
+                                <span class="badge bg-danger">No aceptó</span>
+                                @if(!empty($provReg->condiciones_rechazo_motivo))
+                                    <span class="text-danger">— {{ $provReg->condiciones_rechazo_motivo }}</span>
+                                @endif
+                            @else
+                                <span class="badge bg-secondary">Sin respuesta</span>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </div>
+
     {{-- Sugerencia del sistema --}}
     @if(!empty($sugerencia))
         <div class="cmp-suggest mb-3">
@@ -231,6 +274,8 @@
                         elseif ($totalP > $minTotal * 1.10) $totalCls = 'text-danger';
                         else $totalCls = 'text-warning';
                     }
+                    $aceptoReglas = !empty($prov->condiciones_aceptadas);
+                    $rechazoReglas = !empty($prov->condiciones_rechazadas);
                 @endphp
                 <div class="col-md-6 col-xl-4">
                     <div class="cmp-card-prov {{ $isBest ? 'is-best' : '' }} {{ $isWorst && !$isBest ? 'is-worst' : '' }}">
@@ -240,6 +285,15 @@
                             </span>
                         @endif
                         <div class="fw-bold pe-5">{{ $prov->nombre }}</div>
+                        <div class="mt-1">
+                            @if($aceptoReglas)
+                                <span class="badge bg-success">Reglas: aceptó</span>
+                            @elseif($rechazoReglas)
+                                <span class="badge bg-danger" title="{{ $prov->condiciones_rechazo_motivo ?? '' }}">Reglas: no aceptó</span>
+                            @else
+                                <span class="badge bg-secondary">Reglas: sin respuesta</span>
+                            @endif
+                        </div>
                         <div class="small text-muted mt-1">
                             Score:
                             <strong>{{ $scoreP !== null ? number_format($scoreP, 2).' pts' : '—' }}</strong>
@@ -301,15 +355,59 @@
                                     <th class="text-center">Peso</th>
                                     <th class="text-center">Sentido</th>
                                     @foreach($proveedores as $prov)
-                                        @php $isBestCol = ($rankingPos[(int)$prov->id] ?? null) === 1; @endphp
+                                        @php
+                                            $isBestCol = ($rankingPos[(int)$prov->id] ?? null) === 1;
+                                            $aceptoCol = !empty($prov->condiciones_aceptadas);
+                                            $rechazoCol = !empty($prov->condiciones_rechazadas);
+                                        @endphp
                                         <th class="text-center {{ $isBestCol ? 'cmp-col-best' : '' }}">
                                             {{ $prov->nombre }}
                                             @if($isBestCol)<div class="small text-success">Mejor</div>@endif
+                                            <div class="mt-1">
+                                                @if($aceptoCol)
+                                                    <span class="badge bg-success">Reglas OK</span>
+                                                @elseif($rechazoCol)
+                                                    <span class="badge bg-danger" title="{{ $prov->condiciones_rechazo_motivo ?? '' }}">Reglas NO</span>
+                                                @else
+                                                    <span class="badge bg-secondary">Sin resp.</span>
+                                                @endif
+                                            </div>
                                         </th>
                                     @endforeach
                                 </tr>
                             </thead>
                             <tbody>
+                                @if($condicionesTexto !== '')
+                                    <tr class="table-light">
+                                        <td>
+                                            <strong>Aceptación de reglas</strong>
+                                            <div class="text-muted" style="font-size:.72rem">Obligatoria para cotizar</div>
+                                        </td>
+                                        <td class="text-center">—</td>
+                                        <td class="text-center" style="font-size:.75rem">Sí / No</td>
+                                        @foreach($proveedores as $prov)
+                                            @php
+                                                $aceptoCel = !empty($prov->condiciones_aceptadas);
+                                                $rechazoCel = !empty($prov->condiciones_rechazadas);
+                                            @endphp
+                                            <td class="text-center {{ $aceptoCel ? 'cmp-cell-best' : ($rechazoCel ? 'cmp-cell-worst' : 'cmp-cell-empty') }}">
+                                                @if($aceptoCel)
+                                                    <span class="badge bg-success">Aceptó</span>
+                                                    @if(!empty($prov->condiciones_aceptadas_at))
+                                                        <div class="small text-muted mt-1">{{ \Carbon\Carbon::parse($prov->condiciones_aceptadas_at)->format('d/m/Y') }}</div>
+                                                    @endif
+                                                @elseif($rechazoCel)
+                                                    <span class="badge bg-danger">No aceptó</span>
+                                                    @if(!empty($prov->condiciones_rechazo_motivo))
+                                                        <div class="small text-danger mt-1">{{ $prov->condiciones_rechazo_motivo }}</div>
+                                                    @endif
+                                                @else
+                                                    <span class="badge bg-secondary">Pendiente</span>
+                                                @endif
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @endif
                                 @foreach($parametrosEval as $param)
                                     @php $esPrecioAuto = $paramPrecioId && (int)$param->id === (int)$paramPrecioId && $precioDesdeCotizacion; @endphp
                                     <tr>

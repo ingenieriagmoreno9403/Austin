@@ -72,11 +72,11 @@
                             </div>
                             <input type="number"
                                    step="0.0001"
-                                   class="form-control {{ $esPrecio ? 'bg-light' : '' }}"
+                                   class="form-control {{ $esPrecio || !empty($sololectura) ? 'bg-light' : '' }}"
                                    name="param_scores[{{ $pid }}]"
                                    value="{{ $valorActual !== '' && $valorActual !== null ? $valorActual : '' }}"
                                    placeholder="{{ $esPrecio ? 'Al guardar' : 'Valor' }}"
-                                   @if($esPrecio) readonly @endif>
+                                   @if($esPrecio || !empty($sololectura)) readonly @endif>
                         </div>
                     @endforeach
                 </div>
@@ -182,23 +182,23 @@
 
                     <td>
                         <input type="text"
-                               class="form-control formato-numero"
+                               class="form-control formato-numero {{ !empty($sololectura) ? 'bg-light' : '' }}"
                                data-index="{{ $i }}"
                                data-field="costo"
                                data-wire-model="filas.{{ $i }}.costo"
                                value="{{ number_format($fila['costo'] ?? 0, 2, '.', ',') }}"
-                               required>
+                               @if(!empty($sololectura)) readonly @else required @endif>
                     </td>
 
                     @if(!$modoParamsLic)
                         <td>
                             <input type="text"
-                                   class="form-control formato-numero"
+                                   class="form-control formato-numero {{ !empty($sololectura) ? 'bg-light' : '' }}"
                                    data-index="{{ $i }}"
                                    data-field="margen"
                                    data-wire-model="filas.{{ $i }}.margen"
                                    value="{{ number_format($fila['margen'] ?? 0, 2, '.', ',') }}"
-                                   required>
+                                   @if(!empty($sololectura)) readonly @else required @endif>
                         </td>
 
                         <td class="table-warning">
@@ -239,8 +239,8 @@
                                tabindex="-1"
                                readonly>
                     </td>
-                    <td><input type="text" class="form-control" wire:model="filas.{{ $i }}.marca"></td>
-                    <td><input type="text" class="form-control" wire:model="filas.{{ $i }}.observaciones" maxlength="100"></td>
+                    <td><input type="text" class="form-control" wire:model="filas.{{ $i }}.marca" @if(!empty($sololectura)) readonly @endif></td>
+                    <td><input type="text" class="form-control" wire:model="filas.{{ $i }}.observaciones" maxlength="100" @if(!empty($sololectura)) readonly @endif></td>
                 </tr>
             @endforeach
         </tbody>

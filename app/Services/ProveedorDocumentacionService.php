@@ -309,6 +309,101 @@ class ProveedorDocumentacionService
             ]);
     }
 
+    /**
+     * Secuencia de órdenes de compra generadas bajo el acuerdo/contrato vigente del proveedor.
+     *
+     * @return array{
+     *   tiene_periodo: bool,
+     *   inicio: ?string,
+     *   fin: ?string,
+     *   tope: ?float,
+     *   oc_max: ?int,
+     *   total_oc: int,
+     *   consumo: float,
+     *   disponible: ?float,
+     *   pct_consumo: ?float,
+     *   excede_tope: bool,
+     *   ordenes: list<object>
+     * }
+     */
+    public function secuenciaAcuerdo(int $proveedorId): array
+    {
+        $cols = ['contrato_inicio', 'contrato_fin', 'contrato_valor'];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('tblprovedores', 'contrato_oc_max')) {
+            $cols[] = 'contrato_oc_max';
+        }
+        $prov = DB::table('tblprovedores')->where('id', $proveedorId)->first($cols);
+
+        $inicio = $prov->contrato_inicio ?? null;
+        $fin = $prov->contrato_fin ?? null;
+        $tope = $prov && $prov->contrato_valor !== null && $prov->contrato_valor !== ''
+            ? round((float) $prov->contrato_valor, 2)
+            : null;
+        $ocMax = ($prov && isset($prov->contrato_oc_max) && $prov->contrato_oc_max !== null)
+            ? (int) $prov->contrato_oc_max
+            : null;
+
+        $q = DB::table('tblordencompra_enc as e')
+            ->leftJoin('tblordencompra_det as d', 'd.orden_compra_id', '=', 'e.id')
+            ->where('e.proveedor_id', $proveedorId)
+            ->where(function ($w) {
+                $w->whereNull('e.estado')
+                    ->orWhere('e.estado', '!=', 'rechazado');
+            });
+
+        if ($inicio) {
+            $q->whereDate('e.fecha_creacion', '>=', $inicio);
+        }
+        if ($fin) {
+            $q->whereDate('e.fecha_creacion', '<=', $fin);
+        }
+
+        $filas = $q
+            ->selectRaw('e.id, e.folio, e.nombre, e.estado, e.fecha_creacion, e.referencia_licitacion_id')
+            ->selectRaw('COALESCE(SUM(IFNULL(d.cantidad, 0) * IFNULL(d.costo, 0)), 0) as importe')
+            ->groupBy('e.id', 'e.folio', 'e.nombre', 'e.estado', 'e.fecha_creacion', 'e.referencia_licitacion_id')
+            ->orderBy('e.fecha_creacion')
+            ->orderBy('e.id')
+            ->get();
+
+        $ordenes = [];
+        $consumo = 0.0;
+        $seq = 0;
+        foreach ($filas as $fila) {
+            $seq++;
+            $importe = round((float) $fila->importe, 2);
+            $consumo += $importe;
+            $ordenes[] = (object) [
+                'secuencia' => $seq,
+                'id' => (int) $fila->id,
+                'folio' => $fila->folio,
+                'nombre' => $fila->nombre,
+                'estado' => $fila->estado,
+                'fecha' => $fila->fecha_creacion,
+                'importe' => $importe,
+                'licitacion_id' => $fila->referencia_licitacion_id,
+            ];
+        }
+
+        $consumo = round($consumo, 2);
+        $disponible = $tope !== null ? round($tope - $consumo, 2) : null;
+        $pct = ($tope !== null && $tope > 0) ? round(($consumo / $tope) * 100, 1) : null;
+
+        return [
+            'tiene_periodo' => (bool) ($inicio || $fin || $tope !== null),
+            'inicio' => $inicio ? (string) $inicio : null,
+            'fin' => $fin ? (string) $fin : null,
+            'tope' => $tope,
+            'oc_max' => $ocMax,
+            'total_oc' => $seq,
+            'consumo' => $consumo,
+            'disponible' => $disponible,
+            'pct_consumo' => $pct,
+            'excede_tope' => $tope !== null && $tope > 0 && $consumo > $tope,
+            'ordenes' => $ordenes,
+        ];
+    }
+
     private function estadoContrato(?string $fechaFin): string
     {
         if (! $fechaFin) {

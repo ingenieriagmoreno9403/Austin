@@ -559,6 +559,8 @@ use App\Http\Controllers\ProyeccionesVentasController;
         Route::post('/{id}/devolver', [\App\Http\Controllers\RequisicionController::class, 'devolver'])->name('devolver');
         Route::post('/{id}/cancelar', [\App\Http\Controllers\RequisicionController::class, 'cancelar'])->name('cancelar');
         Route::post('/{id}/niveles', [\App\Http\Controllers\RequisicionController::class, 'actualizarNiveles'])->name('niveles.update');
+        Route::get('/{id}/destino', [\App\Http\Controllers\RequisicionController::class, 'elegirDestino'])->name('destino');
+        Route::post('/{id}/destino', [\App\Http\Controllers\RequisicionController::class, 'confirmarDestino'])->name('destino.confirmar');
     });
 
     Route::prefix('/OrdenCompras')->group(function () {
@@ -656,6 +658,8 @@ use App\Http\Controllers\ProyeccionesVentasController;
     Route::get('/showlicitacion/{id}/{id_prov}','App\Http\Controllers\ExternoPoroveedorController@showexterno')->name('showlicitacion');
     Route::post('/ext_licitaciones/update/{id}/{id_prov}', 'App\Http\Controllers\ExternoPoroveedorController@update')->name('ext_licitaciones.update');
     Route::post('/ext_licitaciones/enviar/{id}', [ExternoPoroveedorController::class, 'enviarLicitacion'])->name('ext_licitaciones.enviar');
+    Route::post('/ext_licitaciones/{id}/{id_prov}/condiciones/aceptar', [ExternoPoroveedorController::class, 'aceptarCondiciones'])->name('ext_licitaciones.condiciones.aceptar');
+    Route::post('/ext_licitaciones/{id}/{id_prov}/condiciones/rechazar', [ExternoPoroveedorController::class, 'rechazarCondiciones'])->name('ext_licitaciones.condiciones.rechazar');
 
     //Rutas de almacenes
     Route::get('/almacenes', 'App\Http\Controllers\AlmacenController@almacenes')->name('almacenes');
@@ -896,6 +900,8 @@ Route::get('/proyectos/facturacion/{idProyecto}/{idPartida}', [AdminProyectoCont
     Route::get('/compras/reporte-no-existencias', [ReporteNoExistenciasController::class, 'index'])->name('compras.reporte_no_existencias.index');
     Route::post('/compras/reporte-no-existencias/{id}/estatus', [ReporteNoExistenciasController::class, 'cambiarEstatus'])->name('compras.reporte_no_existencias.estatus');
     Route::post('/compras/reporte-no-existencias/generar-oc', [ReporteNoExistenciasController::class, 'generarOrdenCompra'])->name('compras.reporte_no_existencias.generar_oc');
+    Route::get('/compras/reportes', [\App\Http\Controllers\ComprasReportesController::class, 'index'])->name('compras.reportes.index');
+    Route::get('/compras/reportes/{clave}', [\App\Http\Controllers\ComprasReportesController::class, 'show'])->name('compras.reportes.show');
     Route::post('/pedidos/nuevo/limpiar', [VentasController::class, 'limpiarBorradorPedido'])->name('ventas.pedido.limpiar');
     Route::post('/pedidos/nuevo/agregar-linea', [VentasController::class, 'agregarLineaPedido'])->name('ventas.pedido.agregar_linea');
     Route::post('/pedidos/nuevo/actualizar-linea', [VentasController::class, 'actualizarLineaPedido'])->name('ventas.pedido.actualizar_linea');

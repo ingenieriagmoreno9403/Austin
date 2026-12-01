@@ -44,13 +44,9 @@
                     <i class="fa-solid fa-scale-balanced"></i> Ir a licitación
                 </a>
             @elseif(in_array($requisicion->estado, ['autorizada', 'en_proceso_compra', 'atendida_parcial'], true))
-                <form method="post" action="{{ route('licitaciones.desdeRequisicion', $requisicion->id) }}">
-                    @csrf
-                    <button class="btn btn-sm btn-baseColor" type="submit"
-                            onclick="return confirm('¿Crear licitación con las partidas catalogadas de esta requisición?');">
-                        <i class="fa-solid fa-scale-balanced"></i> Crear licitación
-                    </button>
-                </form>
+                <a href="{{ route('requisiciones.destino', $requisicion->id) }}" class="btn btn-sm btn-baseColor">
+                    <i class="fa-solid fa-shuffle"></i> Elegir destino (Licitación / OC)
+                </a>
             @endif
         </div>
     </div>

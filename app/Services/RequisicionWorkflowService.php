@@ -175,7 +175,7 @@ class RequisicionWorkflowService
             $req->ruta_id = $ruta->id;
             $req->nivel_actual_orden = $primerOrden;
             $req->responsable_actual_id = $primerResponsable;
-            $req->estado = 'pendiente_autorizacion';
+            $req->estado = $estadoNuevo;
             $req->enviado_at = now();
             $req->updated_by = $userId;
             $req->save();
@@ -184,7 +184,7 @@ class RequisicionWorkflowService
                 $req,
                 $antes === 'devuelta' ? 'reenviar' : 'enviar',
                 $antes,
-                'pendiente_autorizacion',
+                $estadoNuevo,
                 $estadoNuevo === 'reenviada' ? 'Reenviada tras corrección' : 'Enviada a autorización',
                 ['ruta_id' => $ruta->id],
                 $userId

@@ -208,18 +208,24 @@
                             </div>
                         </div>
 
-                        <h6 class="mt-4 mb-1">Contrato</h6>
-                        <p class="text-muted small">Opcional. Si lo dejas vacío, las compras siguen igual.</p>
+                        <h6 class="mt-4 mb-1">Contrato / acuerdo</h6>
+                        <p class="text-muted small">Opcional. Define el periodo y tope; abajo verás la secuencia de OC generadas bajo ese acuerdo.</p>
                         <div class="row">
                             <div class="col-md-3 col-12 mt-2">
                                 <label class="form-label">Valor tope</label>
                                 <input type="number" step="0.01" min="0" name="contrato_valor" class="form-control" value="{{ $ltsproveedores->contrato_valor }}">
                             </div>
-                            <div class="col-md-3 col-12 mt-2">
+                            <div class="col-md-2 col-12 mt-2">
+                                <label class="form-label">OC previstas</label>
+                                <input type="number" step="1" min="1" name="contrato_oc_max" class="form-control"
+                                       value="{{ $ltsproveedores->contrato_oc_max ?? '' }}"
+                                       placeholder="Ej. 30">
+                            </div>
+                            <div class="col-md-2 col-12 mt-2">
                                 <label class="form-label">Inicio</label>
                                 <input type="date" name="contrato_inicio" class="form-control" value="{{ $ltsproveedores->contrato_inicio }}">
                             </div>
-                            <div class="col-md-3 col-12 mt-2">
+                            <div class="col-md-2 col-12 mt-2">
                                 <label class="form-label">Vencimiento</label>
                                 <input type="date" name="contrato_fin" class="form-control" value="{{ $ltsproveedores->contrato_fin }}">
                             </div>
@@ -231,6 +237,89 @@
                                 @endif
                             </div>
                         </div>
+
+                        @php $seq = $secuenciaAcuerdo ?? null; @endphp
+                        @if($seq)
+                            <div class="border rounded-2 p-3 mt-3 bg-light">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                    <div>
+                                        <div class="fw-bold text-marino">Secuencia del acuerdo</div>
+                                        <div class="small text-muted">
+                                            OC no rechazadas
+                                            @if($seq['inicio'] || $seq['fin'])
+                                                · periodo
+                                                {{ $seq['inicio'] ? \Carbon\Carbon::parse($seq['inicio'])->format('d/m/Y') : '—' }}
+                                                a
+                                                {{ $seq['fin'] ? \Carbon\Carbon::parse($seq['fin'])->format('d/m/Y') : '—' }}
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <div class="text-end small">
+                                        <div>
+                                            Órdenes:
+                                            <strong>{{ $seq['total_oc'] }}</strong>
+                                            @if($seq['oc_max'])
+                                                / {{ $seq['oc_max'] }}
+                                            @endif
+                                        </div>
+                                        <div>
+                                            Consumo:
+                                            <strong class="{{ $seq['excede_tope'] ? 'text-danger' : '' }}">
+                                                ${{ number_format($seq['consumo'], 2) }}
+                                            </strong>
+                                            @if($seq['tope'] !== null)
+                                                de ${{ number_format($seq['tope'], 2) }}
+                                                @if($seq['pct_consumo'] !== null)
+                                                    ({{ $seq['pct_consumo'] }}%)
+                                                @endif
+                                            @endif
+                                        </div>
+                                        @if($seq['disponible'] !== null)
+                                            <div class="{{ $seq['disponible'] < 0 ? 'text-danger' : 'text-success' }}">
+                                                Disponible: ${{ number_format($seq['disponible'], 2) }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                @if(empty($seq['ordenes']))
+                                    <div class="small text-muted mb-0">Aún no hay órdenes de compra en este periodo de contrato.</div>
+                                @else
+                                    <div class="table-responsive">
+                                        <table class="table table-sm align-middle mb-0 bg-white">
+                                            <thead>
+                                                <tr>
+                                                    <th>#</th>
+                                                    <th>Folio</th>
+                                                    <th>Fecha</th>
+                                                    <th>Estado</th>
+                                                    <th class="text-end">Importe</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($seq['ordenes'] as $oc)
+                                                    <tr>
+                                                        <td>{{ $oc->secuencia }}</td>
+                                                        <td>{{ $oc->folio }}</td>
+                                                        <td>{{ $oc->fecha ? \Carbon\Carbon::parse($oc->fecha)->format('d/m/Y') : '—' }}</td>
+                                                        <td>
+                                                            <span class="badge bg-secondary">
+                                                                {{ \App\Models\OrdenCompra::$estados[$oc->estado] ?? ($oc->estado ?: '—') }}
+                                                            </span>
+                                                        </td>
+                                                        <td class="text-end">${{ number_format($oc->importe, 2) }}</td>
+                                                        <td class="text-end">
+                                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('ordcompras.show', $oc->id) }}">Ver</a>
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
 
                         <h6 class="mt-4 mb-2">Documentos con vigencia</h6>
                         @if (isset($documentos) && $documentos->isNotEmpty())
