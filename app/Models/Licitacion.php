@@ -23,6 +23,7 @@ class Licitacion extends Model
         'id_servicio',
         'tipo_param_id',
         'requisicion_id',
+        'proyecto_id',
     ];
 
     public $timestamps = false;
@@ -80,5 +81,10 @@ class Licitacion extends Model
     public function requisicion()
     {
         return $this->belongsTo(Requisicion::class, 'requisicion_id');
+    }
+
+    public function proyecto()
+    {
+        return $this->belongsTo(ComprasProyecto::class, 'proyecto_id');
     }
 }

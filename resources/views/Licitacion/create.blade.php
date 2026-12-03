@@ -52,6 +52,11 @@
                     <label class="lic-form__label" for="fecha_limite">Fecha límite <span class="text-danger">*</span></label>
                     <input type="date" name="fecha_limite" id="fecha_limite" class="form-control" required>
                 </div>
+                @include('compras.partials.select-proyecto', [
+                    'proyectosCompra' => $proyectosCompra ?? collect(),
+                    'selectedProyecto' => null,
+                    'colClass' => 'col-md-6',
+                ])
                 <div class="col-12">
                     <label class="lic-form__label" for="descripcion_detalle">Descripción <span class="text-danger">*</span></label>
                     <textarea name="descripcion_detalle" id="descripcion_detalle" class="form-control" required></textarea>

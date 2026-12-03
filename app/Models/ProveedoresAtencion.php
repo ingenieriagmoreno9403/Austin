@@ -17,18 +17,19 @@ class ProveedoresAtencion extends Model
         'segundo_nombre',
         'apellido_paterno',
         'apellido_materno',
-        'puesto'
+        'puesto',
+        'telefono',
+        'correo',
+        'estado',
     ];
     
     public $timestamps = false;
     
-    // Relación con el proveedor
     public function proveedor()
     {
         return $this->belongsTo(Proveedor::class, 'id_proveedor');
     }
     
-    // Accessor para el nombre completo
     public function getNombreCompletoAttribute()
     {
         $nombre = $this->primer_nombre;
@@ -43,10 +44,16 @@ class ProveedoresAtencion extends Model
         }
         return $nombre;
     }
+
+    public function getEstaActivoAttribute(): bool
+    {
+        return strtoupper((string) ($this->estado ?? 'A')) === 'A';
+    }
     
-    // Scope para obtener solo los activos (asumiendo que no hay campo activo)
     public function scopeActivos($query)
     {
-        return $query; // Por ahora retornamos todos
+        return $query->where(function ($q) {
+            $q->where('estado', 'A')->orWhereNull('estado');
+        });
     }
 }

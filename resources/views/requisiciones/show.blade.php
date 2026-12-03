@@ -65,6 +65,15 @@
                     <div class="col-md-6"><strong>Solicitante:</strong> {{ $requisicion->solicitante->name ?? '—' }}</div>
                     <div class="col-md-6"><strong>Tipo / familia:</strong> {{ optional($requisicion->tipoParam)->nombre ?: ($requisicion->departamento ?: '—') }}</div>
                     <div class="col-md-6"><strong>Centro de costos:</strong> {{ $requisicion->centro_costo ?: '—' }}</div>
+                    <div class="col-md-6"><strong>Proyecto de compra:</strong>
+                        @if($requisicion->proyecto)
+                            <a href="{{ route('compras.proyectos.show', $requisicion->proyecto->id) }}">
+                                {{ $requisicion->proyecto->folio }} — {{ $requisicion->proyecto->nombre }}
+                            </a>
+                        @else
+                            Sin proyecto
+                        @endif
+                    </div>
                     <div class="col-md-6"><strong>Fecha solicitud:</strong> {{ optional($requisicion->fecha_solicitud)->format('d/m/Y') }}</div>
                     <div class="col-md-6"><strong>Fecha requerida:</strong> {{ optional($requisicion->fecha_requerida)->format('d/m/Y') ?: '—' }}</div>
                     <div class="col-md-6"><strong>Responsable actual:</strong> {{ $requisicion->responsableActual->name ?? '—' }}</div>

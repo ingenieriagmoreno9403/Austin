@@ -11,6 +11,7 @@ use App\Traits\SistemasTraits;
 use Illuminate\Support\Carbon;
 use App\Traits\DatosimpleTraits;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\HomologacionProveedor;
@@ -77,8 +78,9 @@ class  OrdCompraController extends Controller
             $varpantallas = $this->Traermenuenc();
             $varsubmenus = $this->Traermenudet();
             $obtenerempleados = $this->obtenerempleados();
+            $proyectosCompra = app(\App\Services\ComprasProyectoService::class)->activosParaSelect();
 
-            return view('OrdenCompra.create', compact('varpantallas', 'varsubmenus','obtenerempleados'));
+            return view('OrdenCompra.create', compact('varpantallas', 'varsubmenus','obtenerempleados', 'proyectosCompra'));
         } catch (\Illuminate\Database\QueryException $ex) {
             return back()->with("warningBD", "No se pudo cargar la vista correctamente");
         }
@@ -134,6 +136,8 @@ class  OrdCompraController extends Controller
                     'proveedor_id' => $request->proveedor_id,
                     'estado' => OrdenCompra::ESTADO_BORRADOR,
                     'referencia_licitacion_id' => $request->referencia_licitacion_id,
+                    'proyecto_id' => app(\App\Services\ComprasProyectoService::class)
+                        ->resolverProyectoId($request->input('proyecto_id')),
                     'persona_atencion_id' => $request->persona_atencion_id,
                     'tipo_moneda' => $request->tipo_moneda ?? 'MXN',
                     'condiciones_entrega' => $request->condiciones_entrega,
@@ -207,8 +211,15 @@ class  OrdCompraController extends Controller
             })->toArray();
             $permiso1 =   $this->forpermisos("acargo_ordenesCompra");
             $permiso2 =   $this->forpermisos("revision_ordenesCompra");
+            $proyectosCompra = app(\App\Services\ComprasProyectoService::class)->activosParaSelect();
+            if ($OrdenCompra->proyecto_id && ! $proyectosCompra->contains('id', $OrdenCompra->proyecto_id)) {
+                $actual = \App\Models\ComprasProyecto::query()->find($OrdenCompra->proyecto_id, ['id', 'folio', 'nombre']);
+                if ($actual) {
+                    $proyectosCompra = $proyectosCompra->prepend($actual)->unique('id')->values();
+                }
+            }
 
-            return view('OrdenCompra.edit', compact('varpantallas', 'varsubmenus', 'OrdenCompra', 'detalle', 'empleados', 'date','permiso1','permiso2'));
+            return view('OrdenCompra.edit', compact('varpantallas', 'varsubmenus', 'OrdenCompra', 'detalle', 'empleados', 'date','permiso1','permiso2', 'proyectosCompra'));
             // $permisos = $this->forpermisos('actualizar_empleados');
 
             // if($permisos=="actualizar_empleados")
@@ -335,8 +346,13 @@ class  OrdCompraController extends Controller
                     
                 }
                 
-                $OrdenCompra->update($request->all());
-                $OrdenCompra->update(['ruta_orden_cliente' => $nombreArchivo]);
+                $updateData = $request->except(['_token', '_method', 'detalle_json', 'archivo_orden_cliente']);
+                $updateData['proyecto_id'] = app(\App\Services\ComprasProyectoService::class)
+                    ->resolverProyectoId($request->input('proyecto_id'));
+                $OrdenCompra->update($updateData);
+                if ($nombreArchivo) {
+                    $OrdenCompra->update(['ruta_orden_cliente' => $nombreArchivo]);
+                }
 
                 // Validar que el detalle_json existe y es válido
                 if (!$request->has('detalle_json') || empty($request->detalle_json)) {
@@ -482,7 +498,8 @@ class  OrdCompraController extends Controller
                             'proveedor_id' => $proveedorId,
                             'comprador_id' => auth()->user()->idempleado ?? 4,  //4
                             'estado' => OrdenCompra::ESTADO_BORRADOR,
-                            'referencia_licitacion_id' => $licitacion_id
+                            'referencia_licitacion_id' => $licitacion_id,
+                            'proyecto_id' => $licitacion->proyecto_id ?? null,
                         ]);
                         
                         // Agregar detalles de productos adjudicados a este proveedor
@@ -549,6 +566,12 @@ class  OrdCompraController extends Controller
                     
                     if (!$nuevaOrden) {
                         throw new \Exception('No se pudo crear la orden de compra');
+                    }
+
+                    if (! empty($licitacion->proyecto_id) && Schema::hasColumn('tblordencompra_enc', 'proyecto_id')) {
+                        DB::table('tblordencompra_enc')
+                            ->where('id', $nuevaOrden->id)
+                            ->update(['proyecto_id' => $licitacion->proyecto_id]);
                     }
                     
                     $ordenesCreadas[] = $nuevaOrden->id;

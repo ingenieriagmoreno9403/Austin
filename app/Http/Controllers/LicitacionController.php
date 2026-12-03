@@ -133,8 +133,9 @@ class LicitacionController extends Controller
         try {
             $varpantallas = $this->Traermenuenc();
             $varsubmenus = $this->Traermenudet();
+            $proyectosCompra = app(\App\Services\ComprasProyectoService::class)->activosParaSelect();
 
-            return view('Licitacion.create', compact('varpantallas', 'varsubmenus'));
+            return view('Licitacion.create', compact('varpantallas', 'varsubmenus', 'proyectosCompra'));
         } catch (\Illuminate\Database\QueryException $ex) {
             return back()->with("warningBD", "No se pudo cargar la vista correctamente");
         }
@@ -170,10 +171,13 @@ class LicitacionController extends Controller
             $payload = $request->only([
                 'nombre', 'folio', 'fecha_creacion', 'fecha_limite',
                 'descripcion_detalle', 'condiciones', 'proveedor_adjudicado_id', 'estado', 'id_servicio', 'tipo_param_id',
+                'proyecto_id',
             ]);
             if (empty($payload['tipo_param_id'])) {
                 $payload['tipo_param_id'] = null;
             }
+            $payload['proyecto_id'] = app(\App\Services\ComprasProyectoService::class)
+                ->resolverProyectoId($payload['proyecto_id'] ?? null);
 
             $Licitacion = Licitacion::create($payload);
 
@@ -271,6 +275,7 @@ class LicitacionController extends Controller
                     'estado' => 'borrador',
                     'requisicion_id' => $req->id,
                     'tipo_param_id' => $tipoId ?: null,
+                    'proyecto_id' => $req->proyecto_id ?: null,
                 ]);
 
                 foreach ($req->detalles as $d) {
@@ -412,6 +417,14 @@ class LicitacionController extends Controller
             $tiposParam = LicParamTipo::query()->where('activo', true)->orderBy('nombre')->get();
             $sentidos = LicParamPlantilla::SENTIDOS;
             $tiposDato = LicParamPlantilla::TIPOS_DATO;
+            $proyectosCompra = app(\App\Services\ComprasProyectoService::class)->activosParaSelect();
+            // Incluir el proyecto actual aunque esté inactivo, para no perder la asociación en el select.
+            if ($licitacion->proyecto_id && ! $proyectosCompra->contains('id', $licitacion->proyecto_id)) {
+                $actual = \App\Models\ComprasProyecto::query()->find($licitacion->proyecto_id, ['id', 'folio', 'nombre']);
+                if ($actual) {
+                    $proyectosCompra = $proyectosCompra->prepend($actual)->unique('id')->values();
+                }
+            }
 
             return view('Licitacion.edit', compact(
                 'varpantallas',
@@ -421,7 +434,8 @@ class LicitacionController extends Controller
                 'proveedoresInvitados',
                 'tiposParam',
                 'sentidos',
-                'tiposDato'
+                'tiposDato',
+                'proyectosCompra'
             ));
         } catch(\Exception $ex){  
             return back()->with("warningBD", "Error al cargar licitación: " . $ex->getMessage()); 
@@ -611,7 +625,10 @@ class LicitacionController extends Controller
                 $Licitacion->update(['estado' => 'adjudicada']);
             }
 
-            $Licitacion->update($request->all());
+            $updateData = $request->except(['_token', '_method', 'detalle_json']);
+            $updateData['proyecto_id'] = app(\App\Services\ComprasProyectoService::class)
+                ->resolverProyectoId($request->input('proyecto_id'));
+            $Licitacion->update($updateData);
 
             // Parsear detalle_json solo si existe y no está vacío
             if ($request->has('detalle_json') && !empty($request->detalle_json)) {

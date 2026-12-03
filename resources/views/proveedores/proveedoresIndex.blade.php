@@ -315,12 +315,16 @@
                                         <tr>
                                             <th>Nombre Completo</th>
                                             <th>Puesto</th>
-                                            {{-- <th class="text-center">Acciones</th> --}}
+                                            <th>Teléfono</th>
+                                            <th>Correo</th>
+                                            <th>Estado</th>
+                                            <th class="text-center">Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         @foreach($personasAtencion as $persona)
-                                            <tr data-persona-id="{{ $persona->id }}">
+                                            @php $activoPersona = strtoupper((string) ($persona->estado ?? 'A')) === 'A'; @endphp
+                                            <tr data-persona-id="{{ $persona->id }}" class="{{ $activoPersona ? '' : 'table-secondary' }}">
                                                 <td>
                                                     <strong>{{ strtoupper($persona->primer_nombre) }}
                                                     @if($persona->segundo_nombre)
@@ -334,13 +338,27 @@
                                                 <td>
                                                     <span class="badge bg-primary">{{ strtoupper($persona->puesto) }}</span>
                                                 </td>
-                                                {{-- <td class="text-center">
-                                                    <button type="button" class="btn btn-sm btn-danger" 
-                                                            onclick="eliminarPersonaAtencion({{ $persona->id }}, '{{ $persona->primer_nombre }} {{ $persona->apellido_paterno }}')" 
+                                                <td>{{ $persona->telefono ?: '—' }}</td>
+                                                <td>{{ $persona->correo ?: '—' }}</td>
+                                                <td>
+                                                    <span class="badge {{ $activoPersona ? 'bg-success' : 'bg-secondary' }} badge-estado-persona">
+                                                        {{ $activoPersona ? 'Activo' : 'Inactivo' }}
+                                                    </span>
+                                                </td>
+                                                <td class="text-center text-nowrap">
+                                                    <button type="button"
+                                                            class="btn btn-sm {{ $activoPersona ? 'btn-warning' : 'btn-success' }} btn-estado-persona"
+                                                            onclick="cambiarEstadoPersonaAtencion({{ $persona->id }}, this)"
+                                                            title="{{ $activoPersona ? 'Inactivar esta persona' : 'Activar esta persona' }}">
+                                                        <i class="fa-solid {{ $activoPersona ? 'fa-user-slash' : 'fa-user-check' }} me-1"></i>
+                                                        {{ $activoPersona ? 'Inactivar' : 'Activar' }}
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-danger"
+                                                            onclick="eliminarPersonaAtencion({{ $persona->id }}, '{{ $persona->primer_nombre }} {{ $persona->apellido_paterno }}')"
                                                             title="Eliminar persona de atención">
                                                         <i class="fa-solid fa-trash"></i>
                                                     </button>
-                                                </td> --}}
+                                                </td>
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -356,10 +374,9 @@
                     </div>
                     <div class="modal-footer border-0">
                         <button type="button" class="btn btn-outline-danger fs-9" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> Cerrar</button>
-{{-- 
                         <button type="button" class="btn btn-success fs-9" onclick="mostrarFormularioNuevaPersona({{ $ltsproveedores->id }})">
                             <i class="fa-solid fa-plus me-1"></i> Agregar Nueva Persona
-                        </button> --}}
+                        </button>
                     </div>
                 </div>
             </div>
@@ -368,11 +385,11 @@
 
     @foreach ($proveedores as $ltsproveedores)
         <!-- Modal Formulario Nueva Persona de Atención -->
-        {{-- <div class="modal fade" id="NuevaPersonaAtencion{{$ltsproveedores->id}}" tabindex="-1" aria-labelledby="nuevaPersonaAtencionModalLabel" aria-hidden="true">
+        <div class="modal fade" id="NuevaPersonaAtencion{{$ltsproveedores->id}}" tabindex="-1" aria-labelledby="nuevaPersonaAtencionModalLabel{{$ltsproveedores->id}}" aria-hidden="true">
             <div class="modal-dialog modal-lg">
                 <div class="modal-content">
                     <div class="modal-header border-0">
-                        <h5 class="modal-title" id="nuevaPersonaAtencionModalLabel">
+                        <h5 class="modal-title" id="nuevaPersonaAtencionModalLabel{{$ltsproveedores->id}}">
                             Nueva Persona de Atención  <b class="fs-9">{{ $ltsproveedores->nombre }}</b>
                         </h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -383,48 +400,64 @@
                         <div class="modal-body">
                             <div class="row">
                                 <div class="col-md-6 mb-3">
-                                    <label for="primer_nombre" class="form-label">Primer Nombre <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control text-uppercase" name="primer_nombre" id="primer_nombre" 
+                                    <label class="form-label">Primer Nombre <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control text-uppercase" name="primer_nombre"
                                            required maxlength="50" oninput="this.value = this.value.toUpperCase()">
                                     <div class="invalid-feedback">
                                         Por favor, ingrese el primer nombre.
                                     </div>
                                 </div>
                                 <div class="col-md-6 mb-3">
-                                    <label for="segundo_nombre" class="form-label">Segundo Nombre</label>
-                                    <input type="text" class="form-control text-uppercase" name="segundo_nombre" id="segundo_nombre" 
+                                    <label class="form-label">Segundo Nombre</label>
+                                    <input type="text" class="form-control text-uppercase" name="segundo_nombre"
                                            maxlength="50" oninput="this.value = this.value.toUpperCase()">
                                 </div>
                             </div>
                             <div class="row">
                                 <div class="col-md-6 mb-3">
-                                    <label for="apellido_paterno" class="form-label">Apellido Paterno <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control text-uppercase" name="apellido_paterno" id="apellido_paterno" 
+                                    <label class="form-label">Apellido Paterno <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control text-uppercase" name="apellido_paterno"
                                            required maxlength="50" oninput="this.value = this.value.toUpperCase()">
                                     <div class="invalid-feedback">
                                         Por favor, ingrese el apellido paterno.
                                     </div>
                                 </div>
                                 <div class="col-md-6 mb-3">
-                                    <label for="apellido_materno" class="form-label">Apellido Materno</label>
-                                    <input type="text" class="form-control text-uppercase" name="apellido_materno" id="apellido_materno" required
+                                    <label class="form-label">Apellido Materno</label>
+                                    <input type="text" class="form-control text-uppercase" name="apellido_materno"
                                            maxlength="50" oninput="this.value = this.value.toUpperCase()">
                                 </div>
                             </div>
                             <div class="row">
-                                <div class="col-md-12 mb-3">
-                                    <label for="puesto" class="form-label">Puesto <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control text-uppercase" name="puesto" id="puesto" 
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Puesto <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control text-uppercase" name="puesto"
                                            required maxlength="100" oninput="this.value = this.value.toUpperCase()">
                                     <div class="invalid-feedback">
                                         Por favor, ingrese el puesto.
                                     </div>
                                 </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Estado</label>
+                                    <select class="form-select" name="estado">
+                                        <option value="A" selected>Activo</option>
+                                        <option value="I">Inactivo</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Teléfono</label>
+                                    <input type="text" class="form-control" name="telefono" maxlength="20">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Correo</label>
+                                    <input type="email" class="form-control" name="correo" maxlength="150">
+                                </div>
                             </div>
                         </div>
                         <div class="modal-footer border-0">
                             <button type="button" class="btn btn-outline-danger fs-9" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> Cancelar</button>
-
                             <button type="submit" class="btn btn-success fs-9">
                                 <i class="fa-solid fa-check me-1"></i> Guardar Persona
                             </button>
@@ -432,7 +465,7 @@
                     </form>
                 </div>
             </div>
-        </div> --}}
+        </div>
     @endforeach
 
     <!-- Modal -->
@@ -688,11 +721,11 @@
 
                         <section class="np-card">
                             <h6>Contrato</h6>
-                            <p class="np-note">Opcional. Si lo dejas vacío, las compras siguen igual.</p>
+                            <p class="np-note">Define el <strong>monto máximo</strong> que puede proveer bajo el acuerdo. Ese monto alimenta el dashboard (gasto bajo contrato) y la secuencia del acuerdo.</p>
                             <div class="row g-3">
-                                <div class="col-md-2">
-                                    <label class="form-label" for="alta_contrato_valor">Valor tope</label>
-                                    <input type="number" step="0.01" min="0" id="alta_contrato_valor" name="contrato_valor" class="form-control">
+                                <div class="col-md-3">
+                                    <label class="form-label" for="alta_contrato_valor">Monto máximo del contrato (MXN)</label>
+                                    <input type="number" step="0.01" min="0" id="alta_contrato_valor" name="contrato_valor" class="form-control" placeholder="Ej. 1500000" required>
                                 </div>
                                 <div class="col-md-2">
                                     <label class="form-label" for="alta_contrato_oc_max">OC previstas</label>
@@ -700,11 +733,11 @@
                                 </div>
                                 <div class="col-md-2">
                                     <label class="form-label" for="alta_contrato_inicio">Inicio</label>
-                                    <input type="date" id="alta_contrato_inicio" name="contrato_inicio" class="form-control">
+                                    <input type="date" id="alta_contrato_inicio" name="contrato_inicio" class="form-control" required>
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-2">
                                     <label class="form-label" for="alta_contrato_fin">Vencimiento</label>
-                                    <input type="date" id="alta_contrato_fin" name="contrato_fin" class="form-control">
+                                    <input type="date" id="alta_contrato_fin" name="contrato_fin" class="form-control" required>
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label" for="alta_contrato_archivo">Archivo</label>
@@ -731,7 +764,7 @@
                             </div>
                         </section>
 
-                        <section class="np-card mb-0">
+                        <section class="np-card">
                             <h6>Acción correctiva</h6>
                             <div class="row g-3">
                                 <div class="col-md-8">
@@ -741,6 +774,55 @@
                                 <div class="col-md-4">
                                     <label class="form-label" for="alta_accion_fecha">Fecha</label>
                                     <input type="date" id="alta_accion_fecha" name="accion_fecha" class="form-control">
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="np-card mb-0">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0">Personas de atención</h6>
+                                <button type="button" class="btn btn-sm btn-success" id="btnAgregarPersonaAlta">
+                                    <i class="fa-solid fa-plus me-1"></i> Agregar persona
+                                </button>
+                            </div>
+                            <p class="np-note mb-3">Puedes registrar una o varias personas de contacto del proveedor.</p>
+                            <div id="personasAtencionAlta">
+                                <div class="border rounded p-3 mb-2 persona-atencion-row" data-index="0">
+                                    <div class="row g-2">
+                                        <div class="col-md-3">
+                                            <label class="form-label">Primer nombre</label>
+                                            <input type="text" name="personas[0][primer_nombre]" class="form-control text-uppercase" maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Segundo nombre</label>
+                                            <input type="text" name="personas[0][segundo_nombre]" class="form-control text-uppercase" maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Apellido paterno</label>
+                                            <input type="text" name="personas[0][apellido_paterno]" class="form-control text-uppercase" maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Apellido materno</label>
+                                            <input type="text" name="personas[0][apellido_materno]" class="form-control text-uppercase" maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label">Puesto</label>
+                                            <input type="text" name="personas[0][puesto]" class="form-control text-uppercase" maxlength="100" oninput="this.value = this.value.toUpperCase()">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Teléfono</label>
+                                            <input type="text" name="personas[0][telefono]" class="form-control" maxlength="20">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Correo</label>
+                                            <input type="email" name="personas[0][correo]" class="form-control" maxlength="150">
+                                        </div>
+                                        <div class="col-md-2 d-flex align-items-end">
+                                            <button type="button" class="btn btn-outline-danger w-100 btn-quitar-persona" disabled title="Quitar">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </section>
@@ -774,6 +856,80 @@
                     }
                 });
             }
+
+            const contenedorPersonas = document.getElementById('personasAtencionAlta');
+            const btnAgregarPersona = document.getElementById('btnAgregarPersonaAlta');
+            let personaIndex = 1;
+
+            function actualizarBotonesQuitar() {
+                if (!contenedorPersonas) return;
+                const filas = contenedorPersonas.querySelectorAll('.persona-atencion-row');
+                filas.forEach((fila) => {
+                    const btn = fila.querySelector('.btn-quitar-persona');
+                    if (btn) btn.disabled = filas.length <= 1;
+                });
+            }
+
+            function crearFilaPersona(index) {
+                const wrap = document.createElement('div');
+                wrap.className = 'border rounded p-3 mb-2 persona-atencion-row';
+                wrap.dataset.index = String(index);
+                wrap.innerHTML = `
+                    <div class="row g-2">
+                        <div class="col-md-3">
+                            <label class="form-label">Primer nombre</label>
+                            <input type="text" name="personas[${index}][primer_nombre]" class="form-control text-uppercase" maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Segundo nombre</label>
+                            <input type="text" name="personas[${index}][segundo_nombre]" class="form-control text-uppercase" maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Apellido paterno</label>
+                            <input type="text" name="personas[${index}][apellido_paterno]" class="form-control text-uppercase" maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Apellido materno</label>
+                            <input type="text" name="personas[${index}][apellido_materno]" class="form-control text-uppercase" maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Puesto</label>
+                            <input type="text" name="personas[${index}][puesto]" class="form-control text-uppercase" maxlength="100" oninput="this.value = this.value.toUpperCase()">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" name="personas[${index}][telefono]" class="form-control" maxlength="20">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Correo</label>
+                            <input type="email" name="personas[${index}][correo]" class="form-control" maxlength="150">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="button" class="btn btn-outline-danger w-100 btn-quitar-persona" title="Quitar">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return wrap;
+            }
+
+            if (btnAgregarPersona && contenedorPersonas) {
+                btnAgregarPersona.addEventListener('click', function() {
+                    contenedorPersonas.appendChild(crearFilaPersona(personaIndex++));
+                    actualizarBotonesQuitar();
+                });
+
+                contenedorPersonas.addEventListener('click', function(e) {
+                    const btn = e.target.closest('.btn-quitar-persona');
+                    if (!btn || btn.disabled) return;
+                    const fila = btn.closest('.persona-atencion-row');
+                    if (fila) fila.remove();
+                    actualizarBotonesQuitar();
+                });
+
+                actualizarBotonesQuitar();
+            }
         });
     </script>
 
@@ -782,11 +938,39 @@
     <script src="{{ asset('js/table.js') }}"></script>
     
     <script>
-        // Función para editar persona de atención
-        function editarPersonaAtencion(personaId) {
-            // Aquí puedes implementar la lógica para editar
-            // Por ahora solo mostramos un alert
-            alert('Función de edición para persona ID: ' + personaId + ' - Implementar según necesidades');
+        function cambiarEstadoPersonaAtencion(personaId, btn) {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                || document.querySelector('input[name="_token"]')?.value;
+
+            fetch('/cambiarEstadoPersonaAtencion/' + personaId, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': token || '',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) {
+                    mostrarMensaje('Error', data.message || 'No se pudo cambiar el estado', 'error');
+                    return;
+                }
+                const fila = btn.closest('tr');
+                const activo = data.estado === 'A';
+                const badge = fila?.querySelector('.badge-estado-persona');
+                if (badge) {
+                    badge.className = 'badge badge-estado-persona ' + (activo ? 'bg-success' : 'bg-secondary');
+                    badge.textContent = activo ? 'Activo' : 'Inactivo';
+                }
+                if (fila) {
+                    fila.classList.toggle('table-secondary', !activo);
+                }
+                btn.className = 'btn btn-sm btn-estado-persona ' + (activo ? 'btn-warning' : 'btn-success');
+                btn.title = activo ? 'Inactivar esta persona' : 'Activar esta persona';
+                btn.innerHTML = '<i class="fa-solid ' + (activo ? 'fa-user-slash' : 'fa-user-check') + ' me-1"></i>' + (activo ? 'Inactivar' : 'Activar');
+            })
+            .catch(() => mostrarMensaje('Error', 'Error al cambiar el estado de la persona', 'error'));
         }
 
         // Función para eliminar persona de atención

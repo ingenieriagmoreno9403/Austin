@@ -54,6 +54,18 @@ class ComprasKpiService
                 'icono' => 'fa-chart-pie',
             ],
             [
+                'clave' => 'pareto_categoria',
+                'titulo' => 'Pareto por categoría',
+                'descripcion' => 'Gasto acumulado por categoría de licitación; marca del 80%.',
+                'icono' => 'fa-chart-column',
+            ],
+            [
+                'clave' => 'pareto_proveedor',
+                'titulo' => 'Pareto por proveedor',
+                'descripcion' => 'Gasto acumulado por proveedor; marca del 80%.',
+                'icono' => 'fa-chart-bar',
+            ],
+            [
                 'clave' => 'contratos_vigencia',
                 'titulo' => 'Contratos por vencer / vencidos',
                 'descripcion' => 'Estatus de vigencia de contratos de proveedores.',
@@ -111,6 +123,8 @@ class ComprasKpiService
             'ahorro_licitacion' => $this->kpiAhorro($periodo['desde'], $periodo['hasta']),
             'pct_con_licitacion' => $this->kpiPctLicitacion($periodo['desde'], $periodo['hasta']),
             'concentracion' => $this->kpiConcentracion($periodo['desde'], $periodo['hasta']),
+            'pareto_categoria' => $this->kpiParetoCategoria($periodo['desde'], $periodo['hasta']),
+            'pareto_proveedor' => $this->kpiParetoProveedor($periodo['desde'], $periodo['hasta']),
             'contratos_vigencia' => $this->kpiContratos(),
             'docs_proveedores' => $this->kpiDocs(),
             'oc_rechazadas' => $this->kpiRechazadas($periodo['desde'], $periodo['hasta']),
@@ -448,7 +462,137 @@ class ComprasKpiService
 
                 return [$f->proveedor, '$'.number_format($imp, 2), $pct.'%'];
             })->all(),
-            'nota' => 'Alerta de concentración si un proveedor supera ~40% del gasto del periodo.',
+            'nota' => 'Alerta de concentración si un proveedor supera ~40% del gasto del periodo. Ver también Pareto por proveedor.',
+        ];
+    }
+
+    private function kpiParetoCategoria(string $desde, string $hasta): array
+    {
+        $licTable = $this->tablaLicitacion() ?: 'tbllicitacion_enc';
+        $tieneCat = Schema::hasTable('tbl_lic_calendario_categorias');
+
+        $q = DB::table('tblordencompra_enc as e')
+            ->join('tblordencompra_det as d', 'd.orden_compra_id', '=', 'e.id')
+            ->leftJoin($licTable.' as l', 'l.id', '=', 'e.referencia_licitacion_id')
+            ->whereDate('e.fecha_creacion', '>=', $desde)
+            ->whereDate('e.fecha_creacion', '<=', $hasta)
+            ->where(function ($w) {
+                $w->whereNull('e.estado')->orWhere('e.estado', '!=', 'rechazado');
+            });
+
+        if ($tieneCat) {
+            $expr = "COALESCE(CONCAT(c.codigo, ' · ', c.nombre), CASE WHEN e.referencia_licitacion_id IS NULL OR e.referencia_licitacion_id = 0 THEN 'Sin categoría / OC directa' ELSE CONCAT('Tipo #', IFNULL(l.tipo_param_id, 'N/D')) END)";
+            $q->leftJoin('tbl_lic_calendario_categorias as c', function ($j) {
+                $j->on('c.tipo_param_id', '=', 'l.tipo_param_id')
+                    ->whereNotNull('c.padre_id')
+                    ->where('c.activo', 1);
+            })
+                ->selectRaw($expr.' as categoria')
+                ->selectRaw('COALESCE(SUM(IFNULL(d.cantidad,0)*IFNULL(d.costo,0)),0) as importe')
+                ->groupByRaw($expr);
+        } else {
+            $expr = "COALESCE(t.nombre, CASE WHEN e.referencia_licitacion_id IS NULL OR e.referencia_licitacion_id = 0 THEN 'Sin categoría / OC directa' ELSE 'Sin tipo' END)";
+            $q->leftJoin('tbl_lic_param_tipos as t', 't.id', '=', 'l.tipo_param_id')
+                ->selectRaw($expr.' as categoria')
+                ->selectRaw('COALESCE(SUM(IFNULL(d.cantidad,0)*IFNULL(d.costo,0)),0) as importe')
+                ->groupByRaw($expr);
+        }
+
+        $rows = $q->orderByDesc('importe')->get();
+
+        return $this->armarPareto(
+            $rows,
+            'categoria',
+            'Pareto por categoría',
+            route('compras.reportes.show', 'pareto_proveedor'),
+            'Ver por proveedor'
+        );
+    }
+
+    private function kpiParetoProveedor(string $desde, string $hasta): array
+    {
+        $rows = DB::table('tblordencompra_enc as e')
+            ->join('tblordencompra_det as d', 'd.orden_compra_id', '=', 'e.id')
+            ->leftJoin('tblprovedores as p', 'p.id', '=', 'e.proveedor_id')
+            ->whereDate('e.fecha_creacion', '>=', $desde)
+            ->whereDate('e.fecha_creacion', '<=', $hasta)
+            ->where(function ($w) {
+                $w->whereNull('e.estado')->orWhere('e.estado', '!=', 'rechazado');
+            })
+            ->selectRaw("COALESCE(NULLIF(TRIM(p.nombre), ''), 'Sin proveedor') as categoria")
+            ->selectRaw('COALESCE(SUM(IFNULL(d.cantidad,0)*IFNULL(d.costo,0)),0) as importe')
+            ->groupBy('categoria')
+            ->orderByDesc('importe')
+            ->get();
+
+        return $this->armarPareto(
+            $rows,
+            'proveedor',
+            'Pareto por proveedor',
+            route('compras.reportes.show', 'pareto_categoria'),
+            'Ver por categoría'
+        );
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, object>  $rows  objects with categoria + importe
+     */
+    private function armarPareto($rows, string $dimension, string $titulo, string $toggleUrl, string $toggleLabel): array
+    {
+        $total = (float) $rows->sum('importe');
+        $acum = 0.0;
+        $marcado80 = false;
+        $detalle = [];
+        $maxPct = 0.0;
+
+        foreach ($rows as $r) {
+            $imp = (float) $r->importe;
+            $pct = $total > 0 ? ($imp / $total) * 100 : 0;
+            $acum += $pct;
+            $maxPct = max($maxPct, $pct);
+            $cruzo80 = (! $marcado80 && $acum >= 80);
+            if ($cruzo80) {
+                $marcado80 = true;
+            }
+            $detalle[] = [
+                'nombre' => (string) $r->categoria,
+                'gasto' => $imp,
+                'pct' => round($pct, 1),
+                'acum' => round($acum, 1),
+                'marca_80' => $cruzo80,
+            ];
+        }
+
+        // normalizar barras respecto al mayor
+        foreach ($detalle as &$d) {
+            $d['bar'] = $maxPct > 0 ? round(($d['pct'] / $maxPct) * 100, 1) : 0;
+        }
+        unset($d);
+
+        $itemsHasta80 = 0;
+        foreach ($detalle as $d) {
+            $itemsHasta80++;
+            if ($d['marca_80']) {
+                break;
+            }
+        }
+
+        return [
+            'vista' => 'pareto',
+            'dimension' => $dimension,
+            'toggle_url' => $toggleUrl,
+            'toggle_label' => $toggleLabel,
+            'actualizado_at' => Carbon::now('America/Monterrey')->format('d/m/Y H:i'),
+            'kpis' => [
+                ['label' => 'Total del periodo', 'value' => '$'.number_format($total, 2)],
+                ['label' => 'Ítems', 'value' => count($detalle)],
+                ['label' => 'Ítems hasta 80%', 'value' => $itemsHasta80, 'tone' => 'ok'],
+            ],
+            'columnas' => [],
+            'filas' => [],
+            'pareto' => $detalle,
+            'total' => $total,
+            'nota' => $titulo.': gasto del periodo; la marca indica el 80 % acumulado. Fuente: órdenes de compra del ERP.',
         ];
     }
 

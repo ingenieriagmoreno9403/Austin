@@ -28,6 +28,34 @@
         border-radius: 14px;
         padding: .75rem .9rem;
     }
+    .pareto-bar-wrap {
+        height: 10px;
+        background: #eef2f7;
+        border-radius: 999px;
+        overflow: hidden;
+        min-width: 120px;
+    }
+    .pareto-bar {
+        height: 100%;
+        background: #16a34a;
+        border-radius: 999px;
+    }
+    .pareto-80 {
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+        background: #e0f2fe;
+        color: #0369a1;
+        border-radius: 999px;
+        padding: .1rem .45rem;
+        font-size: .72rem;
+        font-weight: 700;
+        margin-left: .35rem;
+    }
+    .pareto-foot {
+        font-size: .8rem;
+        color: #64748b;
+    }
 </style>
 
 @php
@@ -36,6 +64,8 @@
     $kpis = $reporte['kpis'] ?? [];
     $columnas = $reporte['columnas'] ?? [];
     $filas = $reporte['filas'] ?? [];
+    $esPareto = ($reporte['vista'] ?? '') === 'pareto';
+    $pareto = $reporte['pareto'] ?? [];
 @endphp
 
 <div class="container-fluid format_page">
@@ -47,8 +77,19 @@
                         ← Reportes de compras
                     </a>
                     <h2 class="mb-1 text-marino fw-bold">{{ $meta['titulo'] ?? 'Reporte' }}</h2>
-                    <p class="text-muted mb-0">{{ $meta['descripcion'] ?? '' }}</p>
+                    <p class="text-muted mb-0">
+                        @if($esPareto)
+                            Gasto del periodo; la marca indica el 80 % acumulado
+                        @else
+                            {{ $meta['descripcion'] ?? '' }}
+                        @endif
+                    </p>
                 </div>
+                @if($esPareto && !empty($reporte['toggle_url']))
+                    <a href="{{ $reporte['toggle_url'] }}?desde={{ urlencode($desde) }}&hasta={{ urlencode($hasta) }}" class="fw-semibold text-success text-decoration-none">
+                        {{ $reporte['toggle_label'] ?? 'Cambiar vista' }} →
+                    </a>
+                @endif
             </div>
         </div>
     </div>
@@ -71,7 +112,7 @@
         </form>
     @endunless
 
-    @if(!empty($reporte['nota']))
+    @if(!empty($reporte['nota']) && !$esPareto)
         <div class="alert alert-info py-2 small">{{ $reporte['nota'] }}</div>
     @endif
 
@@ -90,7 +131,57 @@
 
     <div class="card shadow-sm">
         <div class="card-body">
-            @if(empty($filas))
+            @if($esPareto)
+                @if(empty($pareto))
+                    <div class="text-muted small mb-0">Sin datos para este reporte en el periodo.</div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr class="table-light">
+                                    <th>{{ ($reporte['dimension'] ?? '') === 'proveedor' ? 'Proveedor' : 'Categoría' }}</th>
+                                    <th class="text-end">Gasto (MXN)</th>
+                                    <th style="min-width:180px">Proporción</th>
+                                    <th class="text-end">% acumulado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($pareto as $row)
+                                    <tr>
+                                        <td class="fw-semibold">{{ $row['nombre'] }}</td>
+                                        <td class="text-end">${{ number_format($row['gasto'], 2) }}</td>
+                                        <td>
+                                            <div class="pareto-bar-wrap" title="{{ $row['pct'] }}%">
+                                                <div class="pareto-bar" style="width: {{ $row['bar'] }}%"></div>
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            {{ number_format($row['acum'], 1) }}%
+                                            @if(!empty($row['marca_80']))
+                                                <span class="pareto-80" title="Aquí se alcanza el 80% acumulado">
+                                                    <i class="fa-solid fa-circle-info"></i> 80%
+                                                </span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-light">
+                                    <th>Total del periodo</th>
+                                    <th class="text-end">${{ number_format($reporte['total'] ?? 0, 2) }}</th>
+                                    <th></th>
+                                    <th class="text-end">100%</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="pareto-foot mt-3">
+                        Actualizado: {{ $reporte['actualizado_at'] ?? '—' }} (hora de Monterrey)
+                        · Fuente: ERP · conciliado con órdenes de compra
+                    </div>
+                @endif
+            @elseif(empty($filas))
                 <div class="text-muted small mb-0">Sin datos para este reporte en el periodo.</div>
             @else
                 <div class="table-responsive">

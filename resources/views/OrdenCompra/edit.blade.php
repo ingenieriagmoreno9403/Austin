@@ -107,6 +107,12 @@
                                         </div>
                                     </div>
 
+                                    @include('compras.partials.select-proyecto', [
+                                        'proyectosCompra' => $proyectosCompra ?? collect(),
+                                        'selectedProyecto' => $OrdenCompra->proyecto_id ?? null,
+                                        'colClass' => 'col-md-6',
+                                    ])
+
                                     <div class="col-md-4">
                                         <div class="oc-general__field">
                                             <label class="oc-general__label" for="fecha_creacion">

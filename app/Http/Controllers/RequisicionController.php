@@ -191,6 +191,7 @@ class RequisicionController extends Controller
                     'fecha_solicitud' => $data['fecha_solicitud'] ?? now()->toDateString(),
                     'fecha_requerida' => $data['fecha_requerida'] ?? null,
                     'justificacion' => $data['justificacion'] ?? null,
+                    'proyecto_id' => $data['proyecto_id'] ?? null,
                     'estado' => 'borrador',
                     'created_by' => $userId,
                     'updated_by' => $userId,
@@ -224,7 +225,7 @@ class RequisicionController extends Controller
     public function show(int $id)
     {
         $req = Requisicion::query()
-            ->with(['detalles', 'aprobaciones.responsable', 'historial.usuario', 'solicitante', 'responsableActual', 'ruta.niveles', 'tipoParam', 'licitacion'])
+            ->with(['detalles', 'aprobaciones.responsable', 'historial.usuario', 'solicitante', 'responsableActual', 'ruta.niveles', 'tipoParam', 'licitacion', 'proyecto'])
             ->findOrFail($id);
 
         $userId = (int) auth()->id();
@@ -332,6 +333,7 @@ class RequisicionController extends Controller
                     'fecha_solicitud' => $data['fecha_solicitud'] ?? $req->fecha_solicitud,
                     'fecha_requerida' => $data['fecha_requerida'] ?? null,
                     'justificacion' => $data['justificacion'] ?? null,
+                    'proyecto_id' => $data['proyecto_id'] ?? null,
                     'updated_by' => $userId,
                 ]);
                 $req->save();
@@ -497,6 +499,9 @@ class RequisicionController extends Controller
                 ]);
                 if (Schema::hasColumn('tblordencompra_enc', 'referencia_requisicion_id')) {
                     $payload['referencia_requisicion_id'] = $req->id;
+                }
+                if (Schema::hasColumn('tblordencompra_enc', 'proyecto_id') && ! empty($req->proyecto_id)) {
+                    $payload['proyecto_id'] = $req->proyecto_id;
                 }
 
                 $orden = \App\Models\OrdenCompra::create($payload);
@@ -823,7 +828,10 @@ class RequisicionController extends Controller
             'fecha_solicitud' => 'nullable|date',
             'fecha_requerida' => 'nullable|date',
             'justificacion' => 'nullable|string|max:5000',
+            'proyecto_id' => 'nullable|integer|exists:tbl_compras_proyectos,id',
         ]);
+        $data['proyecto_id'] = app(\App\Services\ComprasProyectoService::class)
+            ->resolverProyectoId($data['proyecto_id'] ?? null);
 
         $centrosPermitidos = $this->centrosCostoUsuario((int) auth()->id())
             ->pluck('value')
@@ -863,6 +871,7 @@ class RequisicionController extends Controller
             'categoriasProducto' => $this->categoriasProductoCatalogo(),
             'tiposParam' => LicParamTipo::query()->where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'descripcion']),
             'centrosCosto' => $this->centrosCostoUsuario((int) auth()->id()),
+            'proyectosCompra' => app(\App\Services\ComprasProyectoService::class)->activosParaSelect(),
         ];
     }
 

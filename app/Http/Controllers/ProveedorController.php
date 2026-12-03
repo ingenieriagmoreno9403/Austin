@@ -285,6 +285,7 @@ class ProveedorController extends Controller
                 $tblproveedorres->save();
             }
             $this->guardarDocumentosYAcciones($request, (int) $tblproveedorres->id);
+            $this->guardarPersonasAtencionAlta($request, (int) $tblproveedorres->id);
 
             return redirect()->route('proveedores')->with('success', 'Proveedor creado correctamente.');
         } 
@@ -293,6 +294,51 @@ class ProveedorController extends Controller
             return back()->with("warningBD", "no guardado correctamente");
         }
 
+    }
+
+    /**
+     * Guarda una o varias personas de atención al crear el proveedor.
+     */
+    private function guardarPersonasAtencionAlta(Request $request, int $proveedorId): void
+    {
+        $personas = $request->input('personas', []);
+        if (!is_array($personas) || $personas === []) {
+            return;
+        }
+
+        foreach ($personas as $persona) {
+            if (!is_array($persona)) {
+                continue;
+            }
+
+            $primerNombre = strtoupper(trim((string) ($persona['primer_nombre'] ?? '')));
+            $apellidoPaterno = strtoupper(trim((string) ($persona['apellido_paterno'] ?? '')));
+            $puesto = strtoupper(trim((string) ($persona['puesto'] ?? '')));
+
+            if ($primerNombre === '' || $apellidoPaterno === '' || $puesto === '') {
+                continue;
+            }
+
+            $personaAtencion = new \App\Models\ProveedoresAtencion();
+            $personaAtencion->id_proveedor = $proveedorId;
+            $personaAtencion->primer_nombre = mb_substr($primerNombre, 0, 50);
+            $personaAtencion->segundo_nombre = ($persona['segundo_nombre'] ?? '') !== ''
+                ? mb_substr(strtoupper(trim((string) $persona['segundo_nombre'])), 0, 50)
+                : null;
+            $personaAtencion->apellido_paterno = mb_substr($apellidoPaterno, 0, 50);
+            $personaAtencion->apellido_materno = ($persona['apellido_materno'] ?? '') !== ''
+                ? mb_substr(strtoupper(trim((string) $persona['apellido_materno'])), 0, 50)
+                : null;
+            $personaAtencion->puesto = mb_substr($puesto, 0, 100);
+            $telefono = trim((string) ($persona['telefono'] ?? ''));
+            $correo = strtolower(trim((string) ($persona['correo'] ?? '')));
+            $personaAtencion->telefono = $telefono !== '' ? mb_substr($telefono, 0, 20) : null;
+            $personaAtencion->correo = $correo !== '' ? mb_substr($correo, 0, 150) : null;
+            $personaAtencion->estado = in_array(($persona['estado'] ?? 'A'), ['A', 'I'], true)
+                ? $persona['estado']
+                : 'A';
+            $personaAtencion->save();
+        }
     }
     
 
@@ -539,6 +585,9 @@ join tblmonedas m on pp.moneda = m.id
                 'apellido_paterno' => 'required|string|max:50',
                 'apellido_materno' => 'nullable|string|max:50',
                 'puesto' => 'required|string|max:100',
+                'telefono' => 'nullable|string|max:20',
+                'correo' => 'nullable|email|max:150',
+                'estado' => 'nullable|in:A,I',
             ]);
 
             $personaAtencion = new \App\Models\ProveedoresAtencion();
@@ -548,6 +597,9 @@ join tblmonedas m on pp.moneda = m.id
             $personaAtencion->apellido_paterno = strtoupper($request->apellido_paterno);
             $personaAtencion->apellido_materno = $request->apellido_materno ? strtoupper($request->apellido_materno) : null;
             $personaAtencion->puesto = strtoupper($request->puesto);
+            $personaAtencion->telefono = $request->filled('telefono') ? trim($request->telefono) : null;
+            $personaAtencion->correo = $request->filled('correo') ? strtolower(trim($request->correo)) : null;
+            $personaAtencion->estado = in_array($request->estado, ['A', 'I'], true) ? $request->estado : 'A';
             $personaAtencion->save();
 
             return redirect()->back()->with('success', 'Persona de atención agregada correctamente');
@@ -573,6 +625,9 @@ join tblmonedas m on pp.moneda = m.id
                 'apellido_paterno' => 'required|string|max:50',
                 'apellido_materno' => 'nullable|string|max:50',
                 'puesto' => 'required|string|max:100',
+                'telefono' => 'nullable|string|max:20',
+                'correo' => 'nullable|email|max:150',
+                'estado' => 'nullable|in:A,I',
             ]);
 
             $personaAtencion = \App\Models\ProveedoresAtencion::findOrFail($id);
@@ -581,6 +636,11 @@ join tblmonedas m on pp.moneda = m.id
             $personaAtencion->apellido_paterno = strtoupper($request->apellido_paterno);
             $personaAtencion->apellido_materno = $request->apellido_materno ? strtoupper($request->apellido_materno) : null;
             $personaAtencion->puesto = strtoupper($request->puesto);
+            $personaAtencion->telefono = $request->filled('telefono') ? trim($request->telefono) : null;
+            $personaAtencion->correo = $request->filled('correo') ? strtolower(trim($request->correo)) : null;
+            if ($request->filled('estado')) {
+                $personaAtencion->estado = $request->estado;
+            }
             $personaAtencion->save();
 
             return response()->json(['success' => true, 'message' => 'Persona de atención actualizada correctamente']);
@@ -593,6 +653,33 @@ join tblmonedas m on pp.moneda = m.id
         } catch (\Exception $e) {
             Log::error('Error inesperado al actualizar persona de atención: ' . $e->getMessage());
             return response()->json(['success' => false, 'message' => 'Error inesperado al actualizar la persona de atención'], 500);
+        }
+    }
+
+    /**
+     * Activar / inactivar solo la persona de atención (no afecta al proveedor).
+     */
+    public function cambiarEstadoPersonaAtencion($id)
+    {
+        try {
+            $personaAtencion = \App\Models\ProveedoresAtencion::findOrFail($id);
+            // Únicamente cambia el estado de la persona en tblproveedores_atencion.
+            $personaAtencion->estado = strtoupper((string) ($personaAtencion->estado ?? 'A')) === 'A' ? 'I' : 'A';
+            $personaAtencion->save();
+
+            $etiqueta = $personaAtencion->estado === 'A' ? 'activada' : 'inactivada';
+
+            return response()->json([
+                'success' => true,
+                'message' => "Persona de atención {$etiqueta} correctamente",
+                'estado' => $personaAtencion->estado,
+            ]);
+        } catch (\Illuminate\Database\QueryException $ex) {
+            Log::error('Error al cambiar estado de persona de atención: ' . $ex->getMessage());
+            return response()->json(['success' => false, 'message' => 'Error al cambiar el estado de la persona'], 500);
+        } catch (\Exception $e) {
+            Log::error('Error inesperado al cambiar estado de persona de atención: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Error inesperado al cambiar el estado de la persona'], 500);
         }
     }
 

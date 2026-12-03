@@ -165,6 +165,11 @@
                     </select>
                     <div class="form-text">Define los parámetros de evaluación al pasar a licitación.</div>
                 </div>
+                @include('compras.partials.select-proyecto', [
+                    'proyectosCompra' => $proyectosCompra ?? collect(),
+                    'selectedProyecto' => $requisicion->proyecto_id ?? null,
+                    'colClass' => 'col-md-6',
+                ])
                 <div class="col-md-6">
                     <label class="lic-form__label" for="centro_costo">Centro de costos <span class="text-danger">*</span></label>
                     @php $ccSel = old('centro_costo', $requisicion->centro_costo ?? ''); @endphp

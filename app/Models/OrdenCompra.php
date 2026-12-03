@@ -10,7 +10,7 @@ class OrdenCompra extends Model
     use HasFactory;
     protected $table = 'tblordencompra_enc';
     protected $fillable=['id','folio','nombre','fecha_creacion','fecha_limite','fecha_tentativa_pago','descripcion_detalle','comprador_id','proveedor_id','persona_atencion_id','tipo_moneda',
-    'condiciones_entrega','observaciones','estado','referencia_licitacion_id','referencia_requisicion_id','iva_aplicado','ruta_orden_cliente'];
+    'condiciones_entrega','observaciones','estado','referencia_licitacion_id','referencia_requisicion_id','proyecto_id','iva_aplicado','ruta_orden_cliente'];
     public $timestamps=true;
 
     // Constantes para los estados de la orden de compra
@@ -75,6 +75,11 @@ class OrdenCompra extends Model
     public function licitacion()
     {
         return $this->belongsTo(Licitacion::class, 'referencia_licitacion_id');
+    }
+
+    public function proyecto()
+    {
+        return $this->belongsTo(ComprasProyecto::class, 'proyecto_id');
     }
     
     // Relación con las entradas de inventario

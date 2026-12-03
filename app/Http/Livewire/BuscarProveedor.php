@@ -26,7 +26,9 @@ class BuscarProveedor extends Component
         'segundo_nombre' => '',
         'apellido_paterno' => '',
         'apellido_materno' => '',
-        'puesto' => ''
+        'puesto' => '',
+        'telefono' => '',
+        'correo' => '',
     ];
     public $formularioCompleto = false;
 
@@ -143,6 +145,7 @@ class BuscarProveedor extends Component
         if ($this->proveedor_id) {
             try {
                 $this->personasAtencion = ProveedoresAtencion::where('id_proveedor', $this->proveedor_id)
+                    ->activos()
                     ->get();
                 
                 Log::info("Cargando personas para proveedor {$this->proveedor_id}: encontradas " . $this->personasAtencion->count());
@@ -235,7 +238,9 @@ class BuscarProveedor extends Component
             'segundo_nombre' => '',
             'apellido_paterno' => '',
             'apellido_materno' => '',
-            'puesto' => ''
+            'puesto' => '',
+            'telefono' => '',
+            'correo' => '',
         ];
     }
     
@@ -244,7 +249,9 @@ class BuscarProveedor extends Component
         $this->validate([
             'nuevaPersona.primer_nombre' => 'required|min:2|max:50',
             'nuevaPersona.apellido_paterno' => 'required|min:2|max:50',
-            'nuevaPersona.puesto' => 'required|min:2|max:100'
+            'nuevaPersona.puesto' => 'required|min:2|max:100',
+            'nuevaPersona.telefono' => 'nullable|max:20',
+            'nuevaPersona.correo' => 'nullable|email|max:150',
         ]);
         
         try {
@@ -254,7 +261,10 @@ class BuscarProveedor extends Component
                 'segundo_nombre' => $this->nuevaPersona['segundo_nombre'],
                 'apellido_paterno' => $this->nuevaPersona['apellido_paterno'],
                 'apellido_materno' => $this->nuevaPersona['apellido_materno'],
-                'puesto' => $this->nuevaPersona['puesto']
+                'puesto' => $this->nuevaPersona['puesto'],
+                'telefono' => $this->nuevaPersona['telefono'] ?: null,
+                'correo' => $this->nuevaPersona['correo'] ? strtolower(trim($this->nuevaPersona['correo'])) : null,
+                'estado' => 'A',
             ]);
             
             // Seleccionar automáticamente la nueva persona

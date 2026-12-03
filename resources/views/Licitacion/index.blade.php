@@ -240,6 +240,9 @@
                         <a href="{{ route('licitaciones.parametros.index') }}" class="btn btn-outline-secondary">
                             <i class="fa-solid fa-sliders"></i> Parámetros
                         </a>
+                        <a href="{{ route('licitaciones.calendario') }}" class="btn btn-outline-primary">
+                            <i class="fa-solid fa-calendar-days"></i> Calendario
+                        </a>
                         @if(($vista ?? 'activas') !== 'historial')
                         <button class="btn btn-baseColor" type="button" data-bs-toggle="modal" data-bs-target="#modalNuevaLicitacion">
                             <i class="fa-solid fa-plus"></i> Nueva Licitación

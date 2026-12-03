@@ -62,6 +62,7 @@ class Requisicion extends Model
         'justificacion',
         'estado',
         'destino_compra',
+        'proyecto_id',
         'ruta_id',
         'nivel_actual_orden',
         'responsable_actual_id',
@@ -117,6 +118,11 @@ class Requisicion extends Model
     public function licitacion(): HasOne
     {
         return $this->hasOne(Licitacion::class, 'requisicion_id');
+    }
+
+    public function proyecto(): BelongsTo
+    {
+        return $this->belongsTo(ComprasProyecto::class, 'proyecto_id');
     }
 
     public function estadoLabel(): string

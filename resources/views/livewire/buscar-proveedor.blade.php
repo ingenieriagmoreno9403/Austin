@@ -249,6 +249,28 @@
                                         @enderror
                                     </div>
                                 </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Teléfono</label>
+                                        <input type="text" class="form-control"
+                                            wire:model="nuevaPersona.telefono"
+                                            placeholder="TELÉFONO"
+                                            maxlength="20">
+                                        @error('nuevaPersona.telefono')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Correo</label>
+                                        <input type="email" class="form-control"
+                                            wire:model="nuevaPersona.correo"
+                                            placeholder="correo@ejemplo.com"
+                                            maxlength="150">
+                                        @error('nuevaPersona.correo')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
                                 <div class="text-end">
                                     <button type="button" class="btn btn-primary btn-sm" 
                                             wire:click="guardarNuevaPersona"

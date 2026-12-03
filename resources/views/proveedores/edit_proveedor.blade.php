@@ -209,11 +209,11 @@
                         </div>
 
                         <h6 class="mt-4 mb-1">Contrato / acuerdo</h6>
-                        <p class="text-muted small">Opcional. Define el periodo y tope; abajo verás la secuencia de OC generadas bajo ese acuerdo.</p>
+                        <p class="text-muted small">Captura el <strong>monto máximo</strong> que puede proveer. Ese valor alimenta la gráfica del dashboard (Gasto total vs Bajo contrato) y la secuencia del acuerdo.</p>
                         <div class="row">
                             <div class="col-md-3 col-12 mt-2">
-                                <label class="form-label">Valor tope</label>
-                                <input type="number" step="0.01" min="0" name="contrato_valor" class="form-control" value="{{ $ltsproveedores->contrato_valor }}">
+                                <label class="form-label">Monto máximo del contrato (MXN)</label>
+                                <input type="number" step="0.01" min="0" name="contrato_valor" class="form-control" value="{{ $ltsproveedores->contrato_valor }}" placeholder="Ej. 1500000">
                             </div>
                             <div class="col-md-2 col-12 mt-2">
                                 <label class="form-label">OC previstas</label>
@@ -443,12 +443,16 @@
                                             <tr>
                                                 <th>Nombre Completo</th>
                                                 <th>Puesto</th>
+                                                <th>Teléfono</th>
+                                                <th>Correo</th>
+                                                <th>Estado</th>
                                                 <th class="text-center">Acciones</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             @foreach($personasAtencion as $persona)
-                                                <tr data-persona-id="{{ $persona->id }}">
+                                                @php $activoPersona = strtoupper((string) ($persona->estado ?? 'A')) === 'A'; @endphp
+                                                <tr data-persona-id="{{ $persona->id }}" class="{{ $activoPersona ? '' : 'table-secondary' }}">
                                                     <td>
                                                         <strong>{{ strtoupper($persona->primer_nombre) }}
                                                         @if($persona->segundo_nombre)
@@ -462,14 +466,28 @@
                                                     <td>
                                                         <span class="badge bg-primary">{{ strtoupper($persona->puesto) }}</span>
                                                     </td>
-                                                    <td class="text-center">
-                                                        <button type="button" class="btn btn-sm btn-warning me-1" 
-                                                                onclick="editarPersonaAtencionEdit({{ $persona->id }}, '{{ $persona->primer_nombre }}', '{{ $persona->segundo_nombre }}', '{{ $persona->apellido_paterno }}', '{{ $persona->apellido_materno }}', '{{ $persona->puesto }}')" 
+                                                    <td>{{ $persona->telefono ?: '—' }}</td>
+                                                    <td>{{ $persona->correo ?: '—' }}</td>
+                                                    <td>
+                                                        <span class="badge {{ $activoPersona ? 'bg-success' : 'bg-secondary' }} badge-estado-persona">
+                                                            {{ $activoPersona ? 'Activo' : 'Inactivo' }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-center text-nowrap">
+                                                        <button type="button" class="btn btn-sm btn-warning me-1"
+                                                                onclick="editarPersonaAtencionEdit({{ $persona->id }}, '{{ $persona->primer_nombre }}', '{{ $persona->segundo_nombre }}', '{{ $persona->apellido_paterno }}', '{{ $persona->apellido_materno }}', '{{ $persona->puesto }}', '{{ $persona->telefono }}', '{{ $persona->correo }}', '{{ $persona->estado ?? 'A' }}')"
                                                                 title="Editar persona de atención">
                                                             <i class="fa-solid fa-edit"></i>
                                                         </button>
-                                                        <button type="button" class="btn btn-sm btn-danger" 
-                                                                onclick="eliminarPersonaAtencionEdit({{ $persona->id }}, '{{ $persona->primer_nombre }} {{ $persona->apellido_paterno }}')" 
+                                                        <button type="button"
+                                                                class="btn btn-sm {{ $activoPersona ? 'btn-warning' : 'btn-success' }} me-1 btn-estado-persona"
+                                                                onclick="cambiarEstadoPersonaAtencionEdit({{ $persona->id }}, this)"
+                                                                title="{{ $activoPersona ? 'Inactivar esta persona' : 'Activar esta persona' }}">
+                                                            <i class="fa-solid {{ $activoPersona ? 'fa-user-slash' : 'fa-user-check' }} me-1"></i>
+                                                            {{ $activoPersona ? 'Inactivar' : 'Activar' }}
+                                                        </button>
+                                                        <button type="button" class="btn btn-sm btn-danger"
+                                                                onclick="eliminarPersonaAtencionEdit({{ $persona->id }}, '{{ $persona->primer_nombre }} {{ $persona->apellido_paterno }}')"
                                                                 title="Eliminar persona de atención">
                                                             <i class="fa-solid fa-trash"></i>
                                                         </button>
@@ -536,13 +554,30 @@
                                         </div>
                                     </div>
                                     <div class="row">
-                                        <div class="col-md-12 mb-3">
+                                        <div class="col-md-6 mb-3">
                                             <label for="puesto_edit" class="form-label">Puesto <span class="text-danger">*</span></label>
-                                            <input type="text" class="form-control text-uppercase" name="puesto" id="puesto_edit" 
+                                            <input type="text" class="form-control text-uppercase" name="puesto" id="puesto_edit"
                                                    required maxlength="100" oninput="this.value = this.value.toUpperCase()">
                                             <div class="invalid-feedback">
                                                 Por favor, ingrese el puesto.
                                             </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="estado_edit" class="form-label">Estado</label>
+                                            <select class="form-select" name="estado" id="estado_edit">
+                                                <option value="A" selected>Activo</option>
+                                                <option value="I">Inactivo</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="telefono_edit" class="form-label">Teléfono</label>
+                                            <input type="text" class="form-control" name="telefono" id="telefono_edit" maxlength="20">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="correo_edit" class="form-label">Correo</label>
+                                            <input type="email" class="form-control" name="correo" id="correo_edit" maxlength="150">
                                         </div>
                                     </div>
                                 </div>
@@ -603,13 +638,30 @@
                                         </div>
                                     </div>
                                     <div class="row">
-                                        <div class="col-md-12 mb-3">
+                                        <div class="col-md-6 mb-3">
                                             <label for="puesto_edit_modal" class="form-label">Puesto <span class="text-danger">*</span></label>
-                                            <input type="text" class="form-control text-uppercase" name="puesto" id="puesto_edit_modal" 
+                                            <input type="text" class="form-control text-uppercase" name="puesto" id="puesto_edit_modal"
                                                    required maxlength="100" oninput="this.value = this.value.toUpperCase()">
                                             <div class="invalid-feedback">
                                                 Por favor, ingrese el puesto.
                                             </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="estado_edit_modal" class="form-label">Estado</label>
+                                            <select class="form-select" name="estado" id="estado_edit_modal">
+                                                <option value="A">Activo</option>
+                                                <option value="I">Inactivo</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="telefono_edit_modal" class="form-label">Teléfono</label>
+                                            <input type="text" class="form-control" name="telefono" id="telefono_edit_modal" maxlength="20">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="correo_edit_modal" class="form-label">Correo</label>
+                                            <input type="email" class="form-control" name="correo" id="correo_edit_modal" maxlength="150">
                                         </div>
                                     </div>
                                 </div>
@@ -646,7 +698,7 @@
                     });
 
                     // Funciones para el modal de personas de atención en edición
-                    function editarPersonaAtencionEdit(personaId, primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno, puesto) {
+                    function editarPersonaAtencionEdit(personaId, primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno, puesto, telefono, correo, estado) {
                         // Llenar el formulario con los datos actuales
                         document.getElementById('persona_id_edit').value = personaId;
                         document.getElementById('primer_nombre_edit_modal').value = primerNombre;
@@ -654,6 +706,9 @@
                         document.getElementById('apellido_paterno_edit_modal').value = apellidoPaterno;
                         document.getElementById('apellido_materno_edit_modal').value = apellidoMaterno || '';
                         document.getElementById('puesto_edit_modal').value = puesto;
+                        document.getElementById('telefono_edit_modal').value = telefono || '';
+                        document.getElementById('correo_edit_modal').value = correo || '';
+                        document.getElementById('estado_edit_modal').value = estado || 'A';
                         
                         // Configurar la acción del formulario
                         const form = document.getElementById('formEditarPersonaAtencion{{ $ltsproveedores->id }}');
@@ -809,6 +864,51 @@
                             });
                         }
                     });
+
+                    function cambiarEstadoPersonaAtencionEdit(personaId, btn) {
+                        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                            || document.querySelector('input[name="_token"]')?.value;
+
+                        fetch('/cambiarEstadoPersonaAtencion/' + personaId, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': token || '',
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (!data.success) {
+                                if (typeof Swal !== 'undefined') {
+                                    Swal.fire('Error', data.message || 'No se pudo cambiar el estado', 'error');
+                                } else {
+                                    alert(data.message || 'No se pudo cambiar el estado');
+                                }
+                                return;
+                            }
+                            const fila = btn.closest('tr');
+                            const activo = data.estado === 'A';
+                            const badge = fila?.querySelector('.badge-estado-persona');
+                            if (badge) {
+                                badge.className = 'badge badge-estado-persona ' + (activo ? 'bg-success' : 'bg-secondary');
+                                badge.textContent = activo ? 'Activo' : 'Inactivo';
+                            }
+                            if (fila) {
+                                fila.classList.toggle('table-secondary', !activo);
+                            }
+                            btn.className = 'btn btn-sm me-1 btn-estado-persona ' + (activo ? 'btn-warning' : 'btn-success');
+                            btn.title = activo ? 'Inactivar esta persona' : 'Activar esta persona';
+                            btn.innerHTML = '<i class="fa-solid ' + (activo ? 'fa-user-slash' : 'fa-user-check') + ' me-1"></i>' + (activo ? 'Inactivar' : 'Activar');
+                        })
+                        .catch(() => {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire('Error', 'Error al cambiar el estado de la persona', 'error');
+                            } else {
+                                alert('Error al cambiar el estado de la persona');
+                            }
+                        });
+                    }
 
                     function eliminarPersonaAtencionEdit(personaId, nombreCompleto) {
                         // Función para mostrar mensajes

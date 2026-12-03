@@ -517,6 +517,8 @@ use App\Http\Controllers\ProyeccionesVentasController;
 
     Route::prefix('/licitaciones')->group(function () {
         Route::get('/', [LicitacionController::class,'index'])->name('licitaciones.index');
+        Route::get('/calendario', [\App\Http\Controllers\LicitacionCalendarioController::class, 'index'])->name('licitaciones.calendario');
+        Route::post('/calendario/plan', [\App\Http\Controllers\LicitacionCalendarioController::class, 'storePlan'])->name('licitaciones.calendario.plan');
         Route::get('/parametros', [\App\Http\Controllers\LicitacionParametroController::class, 'index'])->name('licitaciones.parametros.index');
         Route::post('/parametros/tipos', [\App\Http\Controllers\LicitacionParametroController::class, 'storeTipo'])->name('licitaciones.parametros.tipos.store');
         Route::put('/parametros/tipos/{id}', [\App\Http\Controllers\LicitacionParametroController::class, 'updateTipo'])->name('licitaciones.parametros.tipos.update');
@@ -597,6 +599,7 @@ use App\Http\Controllers\ProyeccionesVentasController;
     // Rutas para Personas de Atención
     Route::post('/insertarPersonaAtencion', 'App\Http\Controllers\ProveedorController@insertarPersonaAtencion')->name('insertarPersonaAtencion');
     Route::post('/actualizarPersonaAtencion/{id}', 'App\Http\Controllers\ProveedorController@actualizarPersonaAtencion')->name('actualizarPersonaAtencion');
+    Route::post('/cambiarEstadoPersonaAtencion/{id}', 'App\Http\Controllers\ProveedorController@cambiarEstadoPersonaAtencion')->name('cambiarEstadoPersonaAtencion');
     Route::get('/eliminarPersonaAtencion/{id}', 'App\Http\Controllers\ProveedorController@eliminarPersonaAtencion')->name('eliminarPersonaAtencion');
     
     // API para obtener días de crédito del proveedor
@@ -902,6 +905,15 @@ Route::get('/proyectos/facturacion/{idProyecto}/{idPartida}', [AdminProyectoCont
     Route::post('/compras/reporte-no-existencias/generar-oc', [ReporteNoExistenciasController::class, 'generarOrdenCompra'])->name('compras.reporte_no_existencias.generar_oc');
     Route::get('/compras/reportes', [\App\Http\Controllers\ComprasReportesController::class, 'index'])->name('compras.reportes.index');
     Route::get('/compras/reportes/{clave}', [\App\Http\Controllers\ComprasReportesController::class, 'show'])->name('compras.reportes.show');
+    Route::get('/compras/dashboard', [\App\Http\Controllers\ComprasDashboardController::class, 'index'])->name('compras.dashboard');
+    Route::get('/compras/dashboard/data', [\App\Http\Controllers\ComprasDashboardController::class, 'data'])->name('compras.dashboard.data');
+    Route::get('/compras/parametros', [\App\Http\Controllers\ComprasParametrosController::class, 'index'])->name('compras.parametros');
+    Route::post('/compras/parametros', [\App\Http\Controllers\ComprasParametrosController::class, 'update'])->name('compras.parametros.update');
+    Route::get('/compras/proyectos', [\App\Http\Controllers\ComprasProyectoController::class, 'index'])->name('compras.proyectos.index');
+    Route::post('/compras/proyectos', [\App\Http\Controllers\ComprasProyectoController::class, 'store'])->name('compras.proyectos.store');
+    Route::get('/compras/proyectos/{id}', [\App\Http\Controllers\ComprasProyectoController::class, 'show'])->name('compras.proyectos.show');
+    Route::put('/compras/proyectos/{id}', [\App\Http\Controllers\ComprasProyectoController::class, 'update'])->name('compras.proyectos.update');
+    Route::post('/compras/proyectos/{id}/toggle', [\App\Http\Controllers\ComprasProyectoController::class, 'toggleEstado'])->name('compras.proyectos.toggle');
     Route::post('/pedidos/nuevo/limpiar', [VentasController::class, 'limpiarBorradorPedido'])->name('ventas.pedido.limpiar');
     Route::post('/pedidos/nuevo/agregar-linea', [VentasController::class, 'agregarLineaPedido'])->name('ventas.pedido.agregar_linea');
     Route::post('/pedidos/nuevo/actualizar-linea', [VentasController::class, 'actualizarLineaPedido'])->name('ventas.pedido.actualizar_linea');
