@@ -150,12 +150,56 @@
             </button>
         @endif
 
+        <style>
+            #tablaProveedores td.col-homologacion {
+                vertical-align: middle;
+                white-space: normal;
+            }
+            #tablaProveedores .homologacion-badges {
+                display: inline-flex;
+                flex-direction: column;
+                align-items: center;
+                gap: .4rem;
+            }
+            #tablaProveedores .homologacion-badges .badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                line-height: 1.2;
+                margin: 0;
+                white-space: nowrap;
+            }
+            #tablaProveedores .homologacion-preferido {
+                background: #111827 !important;
+                color: #fff !important;
+                border: 1px solid #374151;
+            }
+            #tablaProveedores td.col-modo-pago {
+                vertical-align: middle;
+                white-space: normal;
+            }
+            #tablaProveedores .modo-pago-celda {
+                display: inline-flex;
+                flex-direction: column;
+                align-items: center;
+                gap: .35rem;
+            }
+            #tablaProveedores .modo-pago-dias {
+                display: block;
+                font-size: .75rem;
+                font-weight: 700;
+                line-height: 1.2;
+                white-space: nowrap;
+            }
+        </style>
+
         <div class="row mt-3">
             <div class="table-responsive">
-                <table class="table table-stripped table-hover display" id="table">
+                <table class="table table-stripped table-hover display w-100" id="tablaProveedores">
                     <thead>
                         <tr class="table-light text-secondary">
                             {{-- <th class="text-center text-truncate fw-bold">No.</th> --}}
+                            <th class="text-center text-truncate fw-bold">Herramientas</th>
                             <th class="text-center text-truncate fw-bold">Nombre</th>
                             <th class="text-center text-truncate fw-bold">Telefono</th>
                             <th class="text-center text-truncate fw-bold">Direccion</th>
@@ -167,306 +211,138 @@
                             <th class="text-center text-truncate fw-bold">Alias</th>
                             <th class="text-center text-truncate fw-bold">RFC</th>
                             <th class="text-center text-truncate fw-bold">Modo de Pago</th>
-                            <th class="text-center text-truncate fw-bold">Herramientas</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach ($proveedores as $ltsproveedores)
-                            @php
-                                $docEst = ($docEstados[(int)$ltsproveedores->id] ?? null);
-                            @endphp
-                            <tr>
-                                {{-- <td class="fw-bold">{{ $ltsproveedores->id }}</td> --}}
-                                <td>{{ $ltsproveedores->nombre }}</td>
-                                <td>{{ $ltsproveedores->telefono}}</td>
-                                <td>{{ $ltsproveedores->direccion }}</td>
-                                <td>
-                                    @if ($ltsproveedores->estado == 'A')
-                                        <span class="badge badge-success fw-normal fs-9"> Activo</span>
-                                    @elseif($ltsproveedores->estado == 'C')
-                                        <span class="badge badge-secondary fw-normal fs-9"> Cancelado</span>
-                                        @elseif($ltsproveedores->estado == 'I')
-                                        <span class="badge badge-danger fw-normal fs-9"> Inactivo</span>
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    @php $homologacion = \App\Support\HomologacionProveedor::normalizar($ltsproveedores->homologacion ?? ''); @endphp
-                                    <span class="badge {{ in_array($homologacion, ['suspendido', 'bloqueado'], true) ? 'bg-danger' : ($homologacion === 'condicionado' ? 'bg-warning text-dark' : ($homologacion === 'aprobado' ? 'bg-success' : 'bg-secondary')) }}">
-                                        {{ \App\Support\HomologacionProveedor::etiqueta($homologacion) }}
-                                    </span>
-                                    @if (!empty($ltsproveedores->preferido))
-                                        <span class="badge bg-primary">Preferido</span>
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    @if($docEst)
-                                        <span class="badge {{ $docEst['clase'] }}" title="{{ !empty($docEst['faltantes']) ? ('Faltan: '.implode(', ', $docEst['faltantes'])) : $docEst['etiqueta'] }}">
-                                            {{ $docEst['etiqueta'] }}
-                                        </span>
-                                    @else
-                                        —
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    @if($docEst && !empty($docEst['contrato_fin']))
-                                        @php
-                                            $cFin = \Carbon\Carbon::parse($docEst['contrato_fin']);
-                                            $cCls = $docEst['contrato_estado'] === 'vencido' ? 'bg-danger' : ($docEst['contrato_estado'] === 'por_vencer' ? 'bg-warning text-dark' : 'bg-success');
-                                        @endphp
-                                        <span class="badge {{ $cCls }}">{{ $cFin->format('d/m/Y') }}</span>
-                                    @else
-                                        <span class="badge bg-secondary">Sin fecha</span>
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    {{ optional(collect($categorias ?? [])->firstWhere('id', $ltsproveedores->categoria_id ?? null))->nombre ?: '—' }}
-                                </td>
-                                <td>{{ $ltsproveedores->nit }}</td>
-                                <td>{{ $ltsproveedores->rfc }}</td>
-                                <td class="text-center">
-                                    @if($ltsproveedores->modo_pago == 'credito')
-                                        <span class="badge bg-warning text-dark">Crédito</span>
-                                        <b class="fs-10">{{ $ltsproveedores->dias_credito }} días</b>
-                                    @else
-                                        <span class="badge bg-success">Contado</span>
-                                    @endif
-                                </td>
-                               
-                                <td class="text-truncate">
-                                    <a href="/editar_proveedor/{{$ltsproveedores->id}}"
-                                        class="btn btn-primary" title="Editar proveedor">
-                                        <i class="fa-solid fa-pen fs-8"></i>
-                                    </a>
-
-                                    <a href="{{ route('proveedores.documentos', $ltsproveedores->id) }}"
-                                       class="btn btn-warning" title="Ver documentos">
-                                        <i class="fa-solid fa-file-lines fs-8"></i>
-                                    </a>
-
-                                    <button type="button" data-bs-toggle="modal" data-bs-target="#PersonasAtencion{{$ltsproveedores->id}}"
-                                        class="btn btn-baseColor" title="Ver personas de atención">
-                                        <i class="fa-solid fa-users fs-8"></i>
-                                    </button>
-
-                                    <a href="/ProductosProveedor/{{$ltsproveedores->id}}"
-                                        class="btn btn-success" title="Productos del proveedor">
-                                        <i class="fa-solid fa-bag-shopping fs-8"></i>
-                                    </a>
-
-                                    <button type="button" data-bs-toggle="modal" data-bs-target="#Eliminar{{$ltsproveedores->id}}"
-                                        class="btn btn-danger" title="Eliminar proveedor">
-                                        <i class="fa-solid fa-trash fs-8"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
         </div>
     </div>
 
-    @foreach ($proveedores as $ltsproveedores)
-        <!-- Modal confirmacion -->
-        <div class="modal fade" id="Eliminar{{$ltsproveedores->id}}" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header border-0">
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="modal fade" id="modalEliminarProveedor" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="p-4 pt-0 pb-0 text-center">
+                        <h5>¿Estás seguro de eliminar el proveedor?</h5>
                     </div>
+                </div>
+                <div class="row justify-content-center mt-4 mb-3">
+                    <a class="btn btn-baseColor fs-8 col-8" id="btnConfirmarEliminarProveedor" href="#">
+                        <i class="fa-solid fa-check"></i> Aceptar
+                    </a>
+                </div><br>
+            </div>
+        </div>
+    </div>
 
-                    <div class="modal-body">
-                        <div class="p-4 pt-0 pb-0 text-center">
-                         <h5>¿Estás seguro de eliminar el proveedor?</h5>
-                        </div>
-                    </div>
-
-                    <div class="row justify-content-center mt-4 mb-3">
-                        <a class="btn btn-baseColor fs-8 col-8" href="/EliminarProveedor/{{$ltsproveedores->id}}" >
-                            <i class="fa-solid fa-check"></i> Aceptar
-                        </a>
-                    </div><br>
+    <div class="modal fade" id="modalPersonasAtencion" tabindex="-1" aria-labelledby="personasAtencionModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" id="personasAtencionModalLabel">
+                        <i class="fa-solid fa-users me-2"></i>
+                        Personas de Atención <b class="fs-9" id="personasProveedorNombre"></b>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="personasAtencionCuerpo">
+                    <div class="text-center text-muted py-4">Cargando personas…</div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-danger fs-9" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> Cerrar</button>
+                    <button type="button" class="btn btn-success fs-9" onclick="mostrarFormularioNuevaPersona()">
+                        <i class="fa-solid fa-plus me-1"></i> Agregar Nueva Persona
+                    </button>
                 </div>
             </div>
         </div>
-    @endforeach
+    </div>
 
-    @foreach ($proveedores as $ltsproveedores)
-        <!-- Modal Personas de Atención -->
-        <div class="modal fade" id="PersonasAtencion{{$ltsproveedores->id}}" tabindex="-1" aria-labelledby="personasAtencionModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header border-0">
-                        <h5 class="modal-title" id="personasAtencionModalLabel">
-                            <i class="fa-solid fa-users me-2"></i>
-                             Personas de Atención  <b class="fs-9">{{ $ltsproveedores->nombre }}</b>
-                        </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
+    <div class="modal fade" id="modalNuevaPersonaAtencion" tabindex="-1" aria-labelledby="nuevaPersonaAtencionModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" id="nuevaPersonaAtencionModalLabel">
+                        Nueva Persona de Atención <b class="fs-9" id="nuevaPersonaProveedorNombre"></b>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{{ route('insertarPersonaAtencion') }}" method="POST" class="needs-validation form" novalidate>
+                    @csrf
+                    <input type="hidden" name="id_proveedor" id="nuevaPersonaProveedorId" value="">
                     <div class="modal-body">
-                        @php
-                            $personasAtencion = \App\Models\ProveedoresAtencion::where('id_proveedor', $ltsproveedores->id)->get();
-                        @endphp
-                        
-                        @if($personasAtencion->count() > 0)
-                            <div class="table-responsive">
-                                <table class="table table-striped table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th>Nombre Completo</th>
-                                            <th>Puesto</th>
-                                            <th>Teléfono</th>
-                                            <th>Correo</th>
-                                            <th>Estado</th>
-                                            <th class="text-center">Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($personasAtencion as $persona)
-                                            @php $activoPersona = strtoupper((string) ($persona->estado ?? 'A')) === 'A'; @endphp
-                                            <tr data-persona-id="{{ $persona->id }}" class="{{ $activoPersona ? '' : 'table-secondary' }}">
-                                                <td>
-                                                    <strong>{{ strtoupper($persona->primer_nombre) }}
-                                                    @if($persona->segundo_nombre)
-                                                        {{ strtoupper($persona->segundo_nombre) }}
-                                                    @endif
-                                                    {{ strtoupper($persona->apellido_paterno) }}
-                                                    @if($persona->apellido_materno)
-                                                        {{ strtoupper($persona->apellido_materno) }}
-                                                    @endif</strong>
-                                                </td>
-                                                <td>
-                                                    <span class="badge bg-primary">{{ strtoupper($persona->puesto) }}</span>
-                                                </td>
-                                                <td>{{ $persona->telefono ?: '—' }}</td>
-                                                <td>{{ $persona->correo ?: '—' }}</td>
-                                                <td>
-                                                    <span class="badge {{ $activoPersona ? 'bg-success' : 'bg-secondary' }} badge-estado-persona">
-                                                        {{ $activoPersona ? 'Activo' : 'Inactivo' }}
-                                                    </span>
-                                                </td>
-                                                <td class="text-center text-nowrap">
-                                                    <button type="button"
-                                                            class="btn btn-sm {{ $activoPersona ? 'btn-warning' : 'btn-success' }} btn-estado-persona"
-                                                            onclick="cambiarEstadoPersonaAtencion({{ $persona->id }}, this)"
-                                                            title="{{ $activoPersona ? 'Inactivar esta persona' : 'Activar esta persona' }}">
-                                                        <i class="fa-solid {{ $activoPersona ? 'fa-user-slash' : 'fa-user-check' }} me-1"></i>
-                                                        {{ $activoPersona ? 'Inactivar' : 'Activar' }}
-                                                    </button>
-                                                    <button type="button" class="btn btn-sm btn-danger"
-                                                            onclick="eliminarPersonaAtencion({{ $persona->id }}, '{{ $persona->primer_nombre }} {{ $persona->apellido_paterno }}')"
-                                                            title="Eliminar persona de atención">
-                                                        <i class="fa-solid fa-trash"></i>
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Primer Nombre <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control text-uppercase" name="primer_nombre"
+                                       required maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                                <div class="invalid-feedback">
+                                    Por favor, ingrese el primer nombre.
+                                </div>
                             </div>
-                        @else
-                            <div class="text-center py-4">
-                                <i class="fa-solid fa-users fa-3x text-muted mb-3"></i>
-                                <h6 class="text-muted">No hay personas de atención registradas</h6>
-                                <p class="text-muted">Este proveedor aún no tiene personas de atención asignadas.</p>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Segundo Nombre</label>
+                                <input type="text" class="form-control text-uppercase" name="segundo_nombre"
+                                       maxlength="50" oninput="this.value = this.value.toUpperCase()">
                             </div>
-                        @endif
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Apellido Paterno <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control text-uppercase" name="apellido_paterno"
+                                       required maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                                <div class="invalid-feedback">
+                                    Por favor, ingrese el apellido paterno.
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Apellido Materno</label>
+                                <input type="text" class="form-control text-uppercase" name="apellido_materno"
+                                       maxlength="50" oninput="this.value = this.value.toUpperCase()">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Puesto <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control text-uppercase" name="puesto"
+                                       required maxlength="100" oninput="this.value = this.value.toUpperCase()">
+                                <div class="invalid-feedback">
+                                    Por favor, ingrese el puesto.
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Estado</label>
+                                <select class="form-select" name="estado">
+                                    <option value="A" selected>Activo</option>
+                                    <option value="I">Inactivo</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Teléfono</label>
+                                <input type="text" class="form-control" name="telefono" maxlength="20">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Correo</label>
+                                <input type="email" class="form-control" name="correo" maxlength="150">
+                            </div>
+                        </div>
                     </div>
                     <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-outline-danger fs-9" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> Cerrar</button>
-                        <button type="button" class="btn btn-success fs-9" onclick="mostrarFormularioNuevaPersona({{ $ltsproveedores->id }})">
-                            <i class="fa-solid fa-plus me-1"></i> Agregar Nueva Persona
+                        <button type="button" class="btn btn-outline-danger fs-9" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> Cancelar</button>
+                        <button type="submit" class="btn btn-dark fs-9">
+                            <i class="fa-solid fa-check me-1"></i> Guardar Persona
                         </button>
                     </div>
-                </div>
+                </form>
             </div>
         </div>
-    @endforeach
-
-    @foreach ($proveedores as $ltsproveedores)
-        <!-- Modal Formulario Nueva Persona de Atención -->
-        <div class="modal fade" id="NuevaPersonaAtencion{{$ltsproveedores->id}}" tabindex="-1" aria-labelledby="nuevaPersonaAtencionModalLabel{{$ltsproveedores->id}}" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header border-0">
-                        <h5 class="modal-title" id="nuevaPersonaAtencionModalLabel{{$ltsproveedores->id}}">
-                            Nueva Persona de Atención  <b class="fs-9">{{ $ltsproveedores->nombre }}</b>
-                        </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <form action="{{ route('insertarPersonaAtencion') }}" method="POST" class="needs-validation" novalidate>
-                        @csrf
-                        <input type="hidden" name="id_proveedor" value="{{ $ltsproveedores->id }}">
-                        <div class="modal-body">
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Primer Nombre <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control text-uppercase" name="primer_nombre"
-                                           required maxlength="50" oninput="this.value = this.value.toUpperCase()">
-                                    <div class="invalid-feedback">
-                                        Por favor, ingrese el primer nombre.
-                                    </div>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Segundo Nombre</label>
-                                    <input type="text" class="form-control text-uppercase" name="segundo_nombre"
-                                           maxlength="50" oninput="this.value = this.value.toUpperCase()">
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Apellido Paterno <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control text-uppercase" name="apellido_paterno"
-                                           required maxlength="50" oninput="this.value = this.value.toUpperCase()">
-                                    <div class="invalid-feedback">
-                                        Por favor, ingrese el apellido paterno.
-                                    </div>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Apellido Materno</label>
-                                    <input type="text" class="form-control text-uppercase" name="apellido_materno"
-                                           maxlength="50" oninput="this.value = this.value.toUpperCase()">
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Puesto <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control text-uppercase" name="puesto"
-                                           required maxlength="100" oninput="this.value = this.value.toUpperCase()">
-                                    <div class="invalid-feedback">
-                                        Por favor, ingrese el puesto.
-                                    </div>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Estado</label>
-                                    <select class="form-select" name="estado">
-                                        <option value="A" selected>Activo</option>
-                                        <option value="I">Inactivo</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Teléfono</label>
-                                    <input type="text" class="form-control" name="telefono" maxlength="20">
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Correo</label>
-                                    <input type="email" class="form-control" name="correo" maxlength="150">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="modal-footer border-0">
-                            <button type="button" class="btn btn-outline-danger fs-9" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> Cancelar</button>
-                            <button type="submit" class="btn btn-success fs-9">
-                                <i class="fa-solid fa-check me-1"></i> Guardar Persona
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    @endforeach
+    </div>
 
     <!-- Modal -->
     <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -513,23 +389,24 @@
             justify-content: space-between;
             gap: 1rem;
             padding: 1.15rem 1.35rem;
-            color: #fff;
-            background: linear-gradient(135deg, #030712 0%, #111827 62%, #374151 100%);
+            color: #1e3a5f;
+            background: linear-gradient(135deg, #f4f8ff 0%, #ffffff 58%, #eef6f3 100%);
+            border-bottom: 1px solid #e3eaf2;
         }
         #modalInsert .np-head h4 {
             margin: 0;
             font-size: 1.15rem;
             font-weight: 700;
             letter-spacing: -.02em;
+            color: #1e3a5f;
         }
         #modalInsert .np-head p {
             margin: .15rem 0 0;
-            color: rgba(255,255,255,.72);
+            color: #5b6b7c;
             font-size: .82rem;
         }
         #modalInsert .np-head .btn-close {
-            filter: invert(1);
-            opacity: .85;
+            opacity: .55;
         }
         #modalInsert .np-form {
             display: flex;
@@ -616,7 +493,7 @@
     </style>
 
     <!-- Insertar Modal-->
-    <div class="modal fade" id="modalInsert" tabindex="-1" aria-labelledby="altaProveedorTitulo" aria-hidden="true">
+    <div class="modal fade" id="modalInsert" tabindex="-1" data-bs-focus="false" aria-labelledby="altaProveedorTitulo" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-scrollable">
             <div class="modal-content np-shell">
                 <div class="np-head">
@@ -630,41 +507,41 @@
                 <form action="insertarproveedor" method="POST" class="np-form needs-validation" enctype="multipart/form-data" autocomplete="off" novalidate>
                     @csrf
                     <div class="modal-body">
-                        <section class="np-card">
+                        <section class="np-card pb-3">
                             <h6>Identidad</h6>
                             <div class="row g-3">
-                                <div class="col-md-8">
-                                    <label class="form-label" for="nombre">Nombre</label>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="nombre">Nombre <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control" name="nombre" id="nombre" required autocomplete="off">
                                 </div>
-                                <div class="col-md-4">
-                                    <label class="form-label" for="telefono">Teléfono</label>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="telefono">Teléfono <span class="text-danger">*</span></label>
                                     <input type="text" id="telefono" name="telefono" class="form-control" required maxlength="10" autocomplete="off">
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" for="correo">Correo</label>
+                                    <label class="form-label" for="correo">Correo <span class="text-danger">*</span></label>
                                     <input type="email" id="correo" name="correo" class="form-control" required maxlength="100" autocomplete="off">
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" for="direccion">Dirección</label>
+                                    <label class="form-label" for="direccion">Dirección <span class="text-danger">*</span></label>
                                     <input type="text" id="direccion" name="direccion" class="form-control" required autocomplete="off">
                                 </div>
                             </div>
                         </section>
 
-                        <section class="np-card">
+                        <section class="np-card pb-3">
                             <h6>Comercial</h6>
                             <div class="row g-3">
                                 <div class="col-md-4">
-                                    <label class="form-label" for="nit">Alias</label>
+                                    <label class="form-label" for="nit">Alias <span class="text-danger">*</span></label>
                                     <input type="text" id="nit" name="nit" class="form-control" required autocomplete="off">
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label" for="giro">Giro</label>
+                                    <label class="form-label" for="giro">Giro <span class="text-danger">*</span></label>
                                     <input type="text" id="giro" name="giro" class="form-control" required maxlength="60" autocomplete="off">
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label" for="rfc">RFC</label>
+                                    <label class="form-label" for="rfc">RFC <span class="text-danger">*</span></label>
                                     <input type="text" id="rfc" name="rfc" maxlength="13" class="form-control" required autocomplete="off">
                                 </div>
                                 <div class="col-12">
@@ -682,7 +559,7 @@
                                     <p class="np-note mb-2">Prospecto y en revisión no se invitan. Suspendido y bloqueado no cotizan ni generan orden.</p>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label" for="modo_pago">Modo de pago</label>
+                                    <label class="form-label" for="modo_pago">Modo de pago <span class="text-danger">*</span></label>
                                     <select class="form-select" id="modo_pago" name="modo_pago" required>
                                         <option value="">Seleccione...</option>
                                         <option value="contado">Contado</option>
@@ -690,11 +567,11 @@
                                     </select>
                                 </div>
                                 <div class="col-md-4" id="dias_credito_container" style="display: none;">
-                                    <label class="form-label" for="dias_credito">Días de crédito</label>
+                                    <label class="form-label" for="dias_credito">Días de crédito <span class="text-danger">*</span></label>
                                     <input type="number" id="dias_credito" name="dias_credito" class="form-control" min="1" max="365">
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label" for="alta_evaluacion">Evaluación</label>
+                                    <label class="form-label" for="alta_evaluacion">Evaluación <span class="text-danger">*</span></label>
                                     <select class="form-select" id="alta_evaluacion" name="evaluacion" required>
                                         <option value="">Seleccione...</option>
                                         <option value="EXCELENTE">Excelente</option>
@@ -704,7 +581,7 @@
                                     </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label" for="alta_estado">Estado</label>
+                                    <label class="form-label" for="alta_estado">Estado <span class="text-danger">*</span></label>
                                     <select class="form-select" id="alta_estado" name="estado" required>
                                         <option value="A" selected>Activo</option>
                                         <option value="I">Inactivo</option>
@@ -719,34 +596,36 @@
                             </div>
                         </section>
 
-                        <section class="np-card">
+                        <section class="np-card pb-3">
                             <h6>Contrato</h6>
                             <p class="np-note">Define el <strong>monto máximo</strong> que puede proveer bajo el acuerdo. Ese monto alimenta el dashboard (gasto bajo contrato) y la secuencia del acuerdo.</p>
                             <div class="row g-3">
-                                <div class="col-md-3">
-                                    <label class="form-label" for="alta_contrato_valor">Monto máximo del contrato (MXN)</label>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="alta_contrato_valor">Monto máximo del contrato (MXN) <span class="text-danger">*</span></label>
                                     <input type="number" step="0.01" min="0" id="alta_contrato_valor" name="contrato_valor" class="form-control" placeholder="Ej. 1500000" required>
                                 </div>
                                 <div class="col-md-2">
                                     <label class="form-label" for="alta_contrato_oc_max">OC previstas</label>
                                     <input type="number" step="1" min="1" id="alta_contrato_oc_max" name="contrato_oc_max" class="form-control" placeholder="Ej. 30">
                                 </div>
-                                <div class="col-md-2">
-                                    <label class="form-label" for="alta_contrato_inicio">Inicio</label>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="alta_contrato_inicio">Inicio <span class="text-danger">*</span></label>
                                     <input type="date" id="alta_contrato_inicio" name="contrato_inicio" class="form-control" required>
                                 </div>
-                                <div class="col-md-2">
-                                    <label class="form-label" for="alta_contrato_fin">Vencimiento</label>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="alta_contrato_fin">Vencimiento <span class="text-danger">*</span></label>
                                     <input type="date" id="alta_contrato_fin" name="contrato_fin" class="form-control" required>
                                 </div>
-                                <div class="col-md-3">
+                            </div>
+                            <div class="row g-3 mt-1">
+                                <div class="col-12">
                                     <label class="form-label" for="alta_contrato_archivo">Archivo</label>
                                     <input type="file" id="alta_contrato_archivo" name="contrato_archivo" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
                                 </div>
                             </div>
                         </section>
 
-                        <section class="np-card">
+                        <section class="np-card pb-3">
                             <h6>Documento con vigencia</h6>
                             <div class="row g-3">
                                 <div class="col-md-4">
@@ -764,7 +643,7 @@
                             </div>
                         </section>
 
-                        <section class="np-card">
+                        <section class="np-card pb-3">
                             <h6>Acción correctiva</h6>
                             <div class="row g-3">
                                 <div class="col-md-8">
@@ -935,9 +814,92 @@
 
 
     <script src="{{ asset('js/validation.js') }}"></script>
-    <script src="{{ asset('js/table.js') }}"></script>
-    
+
     <script>
+        let proveedorPersonasActual = { id: null, nombre: '' };
+
+        $(function () {
+            $('#tablaProveedores').DataTable({
+                processing: true,
+                serverSide: true,
+                searchDelay: 400,
+                responsive: true,
+                scrollX: false,
+                pageLength: 25,
+                lengthMenu: [10, 25, 50, 100],
+                order: [[1, 'asc']],
+                ajax: {
+                    url: @json(route('proveedores.datos')),
+                    type: 'GET'
+                },
+                columns: [
+                    { data: 'herramientas', orderable: false, searchable: false, className: 'text-nowrap' },
+                    { data: 'nombre' },
+                    { data: 'telefono' },
+                    { data: 'direccion' },
+                    { data: 'estado', className: 'text-center' },
+                    { data: 'homologacion', className: 'text-center col-homologacion' },
+                    { data: 'documentacion', className: 'text-center', orderable: false },
+                    { data: 'contrato', className: 'text-center' },
+                    { data: 'categoria', className: 'text-center' },
+                    { data: 'alias' },
+                    { data: 'rfc' },
+                    { data: 'modo_pago', className: 'text-center col-modo-pago' }
+                ],
+                layout: {
+                    topStart: {
+                        buttons: [
+                            { extend: 'copy', text: '<i class="fa-regular fa-copy"></i>', titleAttr: 'Copiar', className: 'btn btn-tool-copy push' },
+                            { extend: 'excel', text: '<i class="fa-regular fa-file-excel"></i>', titleAttr: 'Excel', className: 'btn btn-tool-excel push', exportOptions: { modifier: { page: 'current' } } },
+                            { extend: 'pdf', text: '<i class="fa-regular fa-file-pdf"></i>', titleAttr: 'PDF', className: 'btn btn-tool-pdf push', exportOptions: { modifier: { page: 'current' } } },
+                            { extend: 'print', text: '<i class="fa-solid fa-print"></i>', titleAttr: 'Imprimir', className: 'btn btn-tool-print push', exportOptions: { modifier: { page: 'current' } } },
+                            { extend: 'colvis', text: '<i class="fa-solid fa-filter"></i>', titleAttr: 'Filtrar', className: 'btn btn-tool-colvis push' }
+                        ]
+                    }
+                },
+                language: {
+                    url: 'https://cdn.datatables.net/plug-ins/1.13.5/i18n/es-MX.json',
+                    processing: 'Cargando proveedores…',
+                    emptyTable: 'Sin registros disponibles'
+                }
+            });
+
+            $('#tablaProveedores').on('click', '.js-eliminar-proveedor', function () {
+                document.getElementById('btnConfirmarEliminarProveedor').href = '/EliminarProveedor/' + this.dataset.id;
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEliminarProveedor')).show();
+            });
+
+            $('#tablaProveedores').on('click', '.js-personas-proveedor', function () {
+                abrirPersonasProveedor(this.dataset.id, this.dataset.nombre || '');
+            });
+        });
+
+        function abrirPersonasProveedor(id, nombre) {
+            proveedorPersonasActual = { id: id, nombre: nombre };
+            document.getElementById('personasProveedorNombre').textContent = nombre;
+            const cuerpo = document.getElementById('personasAtencionCuerpo');
+            cuerpo.innerHTML = '<div class="text-center text-muted py-4">Cargando personas…</div>';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPersonasAtencion')).show();
+            fetch(@json(url('/proveedores')) + '/' + encodeURIComponent(id) + '/personas-atencion', {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'text/html'
+                }
+            })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('respuesta');
+                }
+                return response.text();
+            })
+            .then(function (html) {
+                cuerpo.innerHTML = html;
+            })
+            .catch(function () {
+                cuerpo.innerHTML = '<div class="text-center text-danger py-4">No se pudieron cargar las personas de atención.</div>';
+            });
+        }
+
         function cambiarEstadoPersonaAtencion(personaId, btn) {
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
                 || document.querySelector('input[name="_token"]')?.value;
@@ -1026,22 +988,20 @@
                             mostrarMensaje('Éxito', 'Persona de atención eliminada correctamente', 'success');
                             
                             // Encontrar y eliminar la fila de la tabla
-                            const fila = document.querySelector(`tr[data-persona-id="${personaId}"]`);
+                            const cuerpo = document.getElementById('personasAtencionCuerpo');
+                            const fila = cuerpo?.querySelector(`tr[data-persona-id="${personaId}"]`);
                             if (fila) {
                                 fila.remove();
                             }
-                            
-                            // Si no hay más personas, mostrar mensaje de "no hay personas"
-                            const tbody = document.querySelector('.table tbody');
-                            if (tbody && tbody.children.length === 0) {
-                                tbody.innerHTML = `
-                                    <tr>
-                                        <td colspan="3" class="text-center py-4">
-                                            <i class="fa-solid fa-users fa-3x text-muted mb-3"></i>
-                                            <h6 class="text-muted">No hay personas de atención registradas</h6>
-                                            <p class="text-muted">Este proveedor aún no tiene personas de atención asignadas.</p>
-                                        </td>
-                                    </tr>
+
+                            const tbody = cuerpo?.querySelector('tbody');
+                            if (cuerpo && (!tbody || tbody.children.length === 0)) {
+                                cuerpo.innerHTML = `
+                                    <div class="text-center py-4">
+                                        <i class="fa-solid fa-users fa-3x text-muted mb-3"></i>
+                                        <h6 class="text-muted">No hay personas de atención registradas</h6>
+                                        <p class="text-muted">Este proveedor aún no tiene personas de atención asignadas.</p>
+                                    </div>
                                 `;
                             }
                         } else {
@@ -1058,19 +1018,14 @@
         }
 
         // Función para mostrar formulario de nueva persona de atención
-        function mostrarFormularioNuevaPersona(proveedorId) {
-            // Cerrar el modal actual de personas de atención
-            const modalPersonas = document.getElementById('PersonasAtencion' + proveedorId);
+        function mostrarFormularioNuevaPersona() {
+            const modalPersonas = bootstrap.Modal.getInstance(document.getElementById('modalPersonasAtencion'));
             if (modalPersonas) {
-                const modal = bootstrap.Modal.getInstance(modalPersonas);
-                if (modal) {
-                    modal.hide();
-                }
+                modalPersonas.hide();
             }
-            
-            // Mostrar el modal del formulario
-            const modalFormulario = new bootstrap.Modal(document.getElementById('NuevaPersonaAtencion' + proveedorId));
-            modalFormulario.show();
+            document.getElementById('nuevaPersonaProveedorId').value = proveedorPersonasActual.id || '';
+            document.getElementById('nuevaPersonaProveedorNombre').textContent = proveedorPersonasActual.nombre || '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalNuevaPersonaAtencion')).show();
         }
 
         // Función para agregar nueva persona de atención (mantenida por compatibilidad)

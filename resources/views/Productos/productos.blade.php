@@ -1,6 +1,23 @@
 @extends('layouts.app')
 @section('content')
 <link href="{{ asset('css/vistas.css') }}" rel="stylesheet">
+<style>
+    #tablaProductos td.prod-nombre {
+        white-space: normal !important;
+        word-break: break-word;
+        min-width: 16rem;
+        max-width: 28rem;
+        line-height: 1.35;
+    }
+    #tablaProductos .prod-nombre {
+        white-space: normal;
+    }
+    #tablaProductos td.prod-desc {
+        width: 1%;
+        white-space: nowrap;
+        text-align: center;
+    }
+</style>
 
 <div class="container-fluid format_page">
     <div class="row mb-4">
@@ -32,10 +49,9 @@
 
     <div class="row mt-3">
         <div class="table-responsive">
-            <table class="table table-stripped table-hover display" id="table">
+            <table class="table table-stripped table-hover display w-100" id="tablaProductos">
                 <thead>
                     <tr>
-                        {{-- <th>No.</th> --}}
                         <th class="text-truncate">Herramientas</th>
                         <th class="text-truncate">Imagen</th>
                         <th class="text-truncate">SKU</th>
@@ -44,7 +60,7 @@
                         <th class="text-truncate">Descripción</th>
                         <th class="text-truncate">Nombre Categoria</th>
                         <th class="text-truncate">Unidad de Medida</th>
-                        <th class="text-truncate">Proveedor</th>
+                        <th class="text-truncate">Proveedor recomendado</th>
                         <th class="text-truncate">Costo Unitario</th>
                         <th class="text-truncate">Costo Compra</th>
                         <th class="text-truncate">Costo Publico</th>
@@ -54,137 +70,84 @@
                         <th class="text-truncate">Fecha Ultima Salida</th>
                     </tr>
                 </thead>
-
-                <tbody>
-                @foreach($Listadoproductos as $pro)
-                        <tr>
-                            {{-- <td class="text-center">{{$pro->idproducto}}</td> --}}
-                            <td>
-                                @if($permisos2 == "edit_product")
-                                    <a class="btn btn-primary" href="/pactualizaprod/{{$pro->idproducto}}">
-                                        <i class="fa-solid fa-pen fs-8"></i>
-                                    </a>
-                                @else
-                                    <button class="btn btn-primary" disabled>
-                                        <i class="fa-solid fa-pen fs-8"></i>
-                                    </button>
-                                @endif
-                            </td>
-
-                            <td class="text-center">
-                                @if($pro->ruta_img1 == '')
-                                    <center><img src="{{ asset('Images/Productos/producto.jpg') }}" class="rounded-3 shadow"style="height: 50px;width: 50px;object-fit: cover;" alt="foto_perfil"></center>
-                                @else
-                                    <center><img src="{{ asset('Images/Productos/'.$pro->sku.'/'.$pro->ruta_img1) }}" class="rounded-3 shadow"style="height: 50px;width: 50px;object-fit: cover;" alt="foto_perfil"></center>
-                                @endif
-                            </td>
-
-                            
-                            <td class="text-truncate">{{$pro->sku}}</td>
-                            <td>{{$pro->codigo_barras}}</td> 
-                            <td>
-                                <p class="btn border-0 text-truncate m-0 fs-8" style="max-width: 150px;" data-bs-toggle="modal" data-bs-target="#Modalnombre{{$pro->idproducto}}">
-                                    <b class="text-orange"><i class="fa-solid fa-circle-info"></i></b> {{$pro->nombre}}
-                                </p>
-                            </td>
-
-                            <td class="text-truncate">
-                                <p class="btn border-0 text-truncate m-0 fs-8" style="max-width: 150px;" data-bs-toggle="modal" data-bs-target="#Modalcomentario{{$pro->idproducto}}">
-                                    <b class="text-orange"><i class="fa-solid fa-circle-info"></i></b> {{$pro->descripcion}}
-                                </p>
-                            </td>
-                            
-                            <td><span class="badge badge-secondary fw-normal fs-9"> {{$pro->nombrecate}}</span></td>
-                            <td>{{$pro->unidadmedida}}</td>
-                            <td>{{$pro->provedor}}</td>
-                            <td>$ {{ number_format($pro->precio_unitario, 2) }}</td>
-                            <td>$ {{ number_format($pro->costo_compra, 2) }}</td>
-                            <td>$ {{ number_format($pro->costo_venta, 2) }}</td>
-                            <td>{{$pro->minima_existencia}}</td>
-                            <td>{{$pro->maxima_existencia}}</td>
-                            <td>{{date("d/m/Y", strtotime($pro->fecha_ultima_entrada))}}</td>
-                            <td>{{date("d/m/Y", strtotime($pro->fecha_ultima_salida))}}</td>
-                            
-                        </tr>		
-                    @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </div>
 </div>
 
-@foreach ($Listadoproductos as $pro)
-    <!-- Modal nombre -->
-    <div class="modal fade" id="Modalnombre{{$pro->idproducto}}" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-body">
-                    <div class="row justify-content-center">
+<div class="modal fade" id="modalTextoProducto" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-body">
+                <div class="row justify-content-center">
                     <div class="col-11">
-                        <h6 class="text-dark mb-4"> Nombre Completo</h6>
-
-                        <p class="text-dark text-wrap fw-normal fs-8" style="text-align: justify!important">
-                        {{$pro->nombre}}
-                        </p>
-
-                    </div>
+                        <h6 class="text-dark mb-4" id="modalTextoProductoTitulo"></h6>
+                        <p class="text-dark text-wrap fw-normal fs-8" id="modalTextoProductoCuerpo" style="text-align: justify!important"></p>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- Modal descripcion -->
-    <div class="modal fade" id="Modalcomentario{{$pro->idproducto}}" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-body">
-                    <div class="row justify-content-center">
-                    <div class="col-11">
-                        <h6 class="text-dark mb-4"> Descripción</h6>
-
-                        <p class="text-dark text-wrap fw-normal fs-8" style="text-align: justify!important">
-                        {{$pro->descripcion}}
-                        </p>
-
-                    </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-@endforeach
-
-
-<script src="{{ asset('js/table.js') }}"></script>
 <script>
-    function editar() {
-        var ele = document.getElementsByName('idproducto');
-
-        for (i = 0; i < ele.length; i++) {
-            if (ele[i].checked){
-                $('#edit_id').val(ele[i].value);
-                let formulario = document.getElementById('form_edit');
-                formulario.submit();
-            }else{
-                $('#edit_id').val("");
+$(function () {
+    var tabla = $('#tablaProductos').DataTable({
+        processing: true,
+        serverSide: true,
+        searchDelay: 400,
+        responsive: true,
+        scrollX: false,
+        pageLength: 25,
+        lengthMenu: [10, 25, 50, 100],
+        order: [[4, 'asc']],
+        ajax: {
+            url: @json(route('productos.datos')),
+            type: 'GET'
+        },
+        columns: [
+            { data: 'herramientas', orderable: false, searchable: false },
+            { data: 'imagen', orderable: false, searchable: false, className: 'text-center' },
+            { data: 'sku', className: 'text-truncate' },
+            { data: 'codigo_barras' },
+            { data: 'nombre', className: 'prod-nombre' },
+            { data: 'descripcion', className: 'prod-desc', orderable: false, searchable: false },
+            { data: 'categoria' },
+            { data: 'unidad' },
+            { data: 'proveedor' },
+            { data: 'precio_unitario' },
+            { data: 'costo_compra' },
+            { data: 'costo_venta' },
+            { data: 'minima_existencia' },
+            { data: 'maxima_existencia' },
+            { data: 'fecha_ultima_entrada' },
+            { data: 'fecha_ultima_salida' }
+        ],
+        layout: {
+            topStart: {
+                buttons: [
+                    { extend: 'copy', text: '<i class="fa-regular fa-copy"></i>', titleAttr: 'Copiar', className: 'btn btn-tool-copy push' },
+                    { extend: 'excel', text: '<i class="fa-regular fa-file-excel"></i>', titleAttr: 'Excel', className: 'btn btn-tool-excel push', exportOptions: { modifier: { page: 'current' } } },
+                    { extend: 'pdf', text: '<i class="fa-regular fa-file-pdf"></i>', titleAttr: 'PDF', className: 'btn btn-tool-pdf push', exportOptions: { modifier: { page: 'current' } } },
+                    { extend: 'print', text: '<i class="fa-solid fa-print"></i>', titleAttr: 'Imprimir', className: 'btn btn-tool-print push', exportOptions: { modifier: { page: 'current' } } },
+                    { extend: 'colvis', text: '<i class="fa-solid fa-filter"></i>', titleAttr: 'Filtrar', className: 'btn btn-tool-colvis push' }
+                ]
             }
+        },
+        language: {
+            url: 'https://cdn.datatables.net/plug-ins/1.13.5/i18n/es-MX.json',
+            processing: 'Cargando productos…',
+            emptyTable: 'Sin registros disponibles'
         }
-    }
+    });
 
-    function baja() {
-        var ele = document.getElementsByName('idproducto');
-
-        for (i = 0; i < ele.length; i++) {
-            if (ele[i].checked){
-                $('#baja_id').val(ele[i].value);
-                let formulario = document.getElementById('form_baja');
-                formulario.submit();
-            }else{
-                $('#baja_id').val("");
-            }
-        }
-    }
+    $('#tablaProductos').on('click', '.js-prod-texto', function () {
+        $('#modalTextoProductoTitulo').text(this.dataset.titulo || '');
+        $('#modalTextoProductoCuerpo').text(this.dataset.texto || '');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalTextoProducto')).show();
+    });
+});
 </script>
 @endsection
 

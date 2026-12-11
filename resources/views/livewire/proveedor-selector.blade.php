@@ -23,31 +23,50 @@
 
         <div class="prov-selector__list">
             @forelse($proveedoresDisponibles as $proveedor)
-                @php $docEst = $docEstados[(int)$proveedor->id] ?? null; @endphp
-                <div class="prov-selector__item">
-                    <p class="prov-selector__item-name" title="{{ $proveedor->nombre }}">
-                        {{ $proveedor->nombre }}
-                        @if (!empty($proveedor->preferido))
-                            <span class="badge bg-primary">Preferido</span>
+                @php
+                    $docEst = $docEstados[(int) $proveedor->id] ?? null;
+                    $puedeInvitar = (bool) ($docEst['puede_invitar'] ?? false);
+                    $motivoDocs = $docEst['etiqueta'] ?? 'Sin documentación';
+                    if (! empty($docEst['faltantes'])) {
+                        $motivoDocs .= ': '.implode(', ', $docEst['faltantes']);
+                    }
+                @endphp
+                <div class="prov-selector__item {{ $puedeInvitar ? '' : 'prov-selector__item--bloqueado' }}">
+                    <div class="prov-selector__item-body">
+                        <p class="prov-selector__item-name" title="{{ $proveedor->nombre }}">
+                            {{ $proveedor->nombre }}
+                            @if (!empty($proveedor->preferido))
+                                <span class="badge bg-primary">Preferido</span>
+                            @endif
+                            @if (\App\Support\HomologacionProveedor::normalizar($proveedor->homologacion ?? '') === 'condicionado')
+                                <span class="badge bg-warning text-dark">Condicionado</span>
+                            @endif
+                            @if (!empty($nombresCategoria[$proveedor->categoria_id]))
+                                <span class="badge bg-light text-dark border">{{ $nombresCategoria[$proveedor->categoria_id] }}</span>
+                            @endif
+                        </p>
+                        @if($puedeInvitar)
+                            <p class="prov-selector__doc-ok">{{ $docEst['etiqueta'] ?? 'Documentación completa' }}</p>
+                        @else
+                            <p class="prov-selector__doc-falta" title="{{ $motivoDocs }}">
+                                <i class="fa-solid fa-lock"></i> {{ $motivoDocs }}
+                            </p>
                         @endif
-                        @if (\App\Support\HomologacionProveedor::normalizar($proveedor->homologacion ?? '') === 'condicionado')
-                            <span class="badge bg-warning text-dark">Condicionado</span>
-                        @endif
-                        @if ($docEst)
-                            <span class="badge {{ $docEst['clase'] }}">{{ $docEst['etiqueta'] }}</span>
-                        @endif
-                        @if (!empty($nombresCategoria[$proveedor->categoria_id]))
-                            <span class="badge bg-light text-dark border">{{ $nombresCategoria[$proveedor->categoria_id] }}</span>
-                        @endif
-                    </p>
+                    </div>
                     @if(!$sololectura)
                         <div class="prov-selector__item-actions">
-                            <button type="button" wire:click="agregar({{ $proveedor->id }})"
-                                    class="btn btn-success btn-sm"
-                                    title="{{ ($docEst && !($docEst['puede_invitar'] ?? false)) ? $docEst['etiqueta'] : 'Agregar' }}"
-                                    @if($docEst && !($docEst['puede_invitar'] ?? false)) disabled @endif>
-                                <i class="fa-solid fa-plus"></i>
-                            </button>
+                            @if($puedeInvitar)
+                                <button type="button" wire:click="agregar({{ $proveedor->id }})"
+                                        class="btn btn-success btn-sm"
+                                        title="Agregar">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                            @else
+                                <button type="button" class="btn btn-outline-danger btn-sm" disabled
+                                        title="{{ $motivoDocs }}">
+                                    <i class="fa-solid fa-lock"></i>
+                                </button>
+                            @endif
                         </div>
                     @endif
                 </div>
@@ -85,8 +104,12 @@
         @else
             <div class="prov-selector__list">
                 @foreach($proveedoresSeleccionadosDatos as $proveedor)
-                    @php $precio = $preciosAplicados[$proveedor->id] ?? null; @endphp
-                    <div class="prov-selector__item {{ $precio ? 'prov-selector__item--con-precios' : '' }}">
+                    @php
+                        $precio = $preciosAplicados[$proveedor->id] ?? null;
+                        $docEstSel = $docEstados[(int) $proveedor->id] ?? null;
+                        $docsOk = (bool) ($docEstSel['puede_invitar'] ?? false);
+                    @endphp
+                    <div class="prov-selector__item {{ $precio ? 'prov-selector__item--con-precios' : '' }} {{ $docsOk ? '' : 'prov-selector__item--bloqueado' }}">
                         <div class="prov-selector__item-body">
                             <p class="prov-selector__item-name" title="{{ $proveedor->nombre }}">
                                 <i class="fa-regular fa-circle-check text-success me-1"></i>{{ $proveedor->nombre }}
@@ -97,6 +120,15 @@
                                     <span class="badge bg-warning text-dark">Condicionado</span>
                                 @endif
                             </p>
+                            @if(! $docsOk)
+                                <p class="prov-selector__doc-falta">
+                                    <i class="fa-solid fa-lock"></i>
+                                    {{ $docEstSel['etiqueta'] ?? 'Sin documentación' }}
+                                    @if(!empty($docEstSel['faltantes']))
+                                        : {{ implode(', ', $docEstSel['faltantes']) }}
+                                    @endif
+                                </p>
+                            @endif
                             @if($precio)
                                 <div class="prov-selector__precios">
                                     <i class="fa-solid fa-circle-check"></i>

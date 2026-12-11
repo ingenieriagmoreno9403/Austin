@@ -35,15 +35,74 @@
                     @csrf
                     <!-- Datos generales-->
                     <div class="bg-body border rounded-2 p-4 pt-2 pb-2 mb-4">
+                         <h6 class="mt-4 mb-1">Información General</h6>
+
                         <div class="row">
-                            <div class="col-md-8 col-12 mt-2">
+                            <div class="col-md-4 col-12 mt-2">
                                 <div class="form-outline">
-                                    <label class="form-label" for="form8Example4">Nombre</label>
+                                    <label class="form-label" for="form8Example4">Nombre <span class="text-danger">*</span></label>
                                     <input type="text" hidden class="form-control text" name="nombre"
                                         value="{{ $ltsproveedores->nombre }}"required />
                                     <input type="text" class="form-control text" name="primer_nombre"
                                         id="primer_nombre" value="{{ $ltsproveedores->nombre }}" minlength="3"
                                         maxlength="20" required />
+                                    <div class="valid-feedback">
+                                        ¡Se ve bien!
+                                    </div>
+                                    <div class="invalid-feedback">
+                                        Por favor, completa la información requerida.
+                                    </div>
+                                </div>
+                            </div>
+
+                             <div class="col-md-4 col-6 mt-2">
+                                <div class="form-outline">
+                                    <label class="form-label">Alias <span class="text-danger">*</span></label>
+                                    <input type="text" name="nit" id="nit"
+                                        class="form-control text" value="{{ $ltsproveedores->nit}}"
+                                        minlength="3" maxlength="100" required />
+                                    <div class="valid-feedback">¡Se ve bien!</div>
+                                    <div class="invalid-feedback">Por favor, completa la información requerida.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4 col-12 mt-2">
+                                <div class="form-outline">
+                                    <label class="form-label">Estado <span class="text-danger">*</span></label>
+                                        <select class="form-select" name="estado" id="estado" required>
+                                            <option value="{{ $ltsproveedores->estado }}" selected>
+                                                {{ $ltsproveedores->estado}}</option>
+                                            <option value="A">(A) Activo</option>
+                                            <option value="I">(I) Inactivo</option>
+                                        </select>
+                                    <div class="valid-feedback">
+                                        ¡Se ve bien!
+                                    </div>
+                                    <div class="invalid-feedback">
+                                        Por favor, completa la información requerida.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 col-12 mt-2">
+                                <div class="form-outline">
+                                    <label class="form-label" for="form8Example4">Correo <span class="text-danger">*</span></label>
+                                    <input type="text" name="correo" id="correo"
+                                        class="form-control text" value="{{ $ltsproveedores->otrosconceptos1 }}"
+                                        minlength="6" maxlength="1000" required/>
+                                    <div class="valid-feedback">¡Se ve bien!</div>
+                                    <div class="invalid-feedback">Por favor, completa la información requerida.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4 col-12 mt-2">
+                                <div class="form-outline">
+                                    <label class="form-label">Dirección</label>
+                                    <input type="text" name="direccion" id="direccion"
+                                        class="form-control text" value="{{ $ltsproveedores->direccion }}" minlength="3"
+                                        maxlength="60" />
                                     <div class="valid-feedback">
                                         ¡Se ve bien!
                                     </div>
@@ -70,76 +129,9 @@
                         </div>
 
                         <div class="row">
-                            <div class="col-md-4 col-12 mt-2">
-                                <div class="form-outline">
-                                    <label class="form-label" for="form8Example4">Correo</label>
-                                    <input type="text" name="correo" id="correo"
-                                        class="form-control text" value="{{ $ltsproveedores->otrosconceptos1 }}"
-                                        minlength="6" maxlength="1000" required/>
-                                    <div class="valid-feedback">¡Se ve bien!</div>
-                                    <div class="invalid-feedback">Por favor, completa la información requerida.</div>
-                                </div>
-                            </div>
-
                             <div class="col-md-6 col-12 mt-2">
                                 <div class="form-outline">
-                                    <label class="form-label">Dirección</label>
-                                    <input type="text" name="direccion" id="direccion"
-                                        class="form-control text" value="{{ $ltsproveedores->direccion }}" minlength="3"
-                                        maxlength="60" />
-                                    <div class="valid-feedback">
-                                        ¡Se ve bien!
-                                    </div>
-                                    <div class="invalid-feedback">
-                                        Por favor, completa la información requerida.
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-2 col-12 mt-2">
-                                <div class="form-outline">
-                                    <label class="form-label">Estado</label>
-                                        <select class="form-select" name="estado" id="estado" required>
-                                            <option value="{{ $ltsproveedores->estado }}" selected>
-                                                {{ $ltsproveedores->estado}}</option>
-                                            <option value="A">(A) Activo</option>
-                                            <option value="I">(I) Inactivo</option>
-                                        </select>
-                                    <div class="valid-feedback">
-                                        ¡Se ve bien!
-                                    </div>
-                                    <div class="invalid-feedback">
-                                        Por favor, completa la información requerida.
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 col-6 mt-2">
-                                <div class="form-outline">
-                                    <label class="form-label">Alias</label>
-                                    <input type="text" name="nit" id="nit"
-                                        class="form-control text" value="{{ $ltsproveedores->nit}}"
-                                        minlength="3" maxlength="100" required />
-                                    <div class="valid-feedback">¡Se ve bien!</div>
-                                    <div class="invalid-feedback">Por favor, completa la información requerida.</div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6 col-6 mt-2">
-                                <div class="form-outline">
-                                    <label class="form-label" for="giro">Giro</label>
-                                    <input type="text" name="giro" id="giro" class="form-control text"
-                                        value="{{ $ltsproveedores->giro }}" minlength="3" maxlength="60" required />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 col-12 mt-2">
-                                <div class="form-outline">
-                                    <label class="form-label" for="form8Example4">RFC</label>
+                                    <label class="form-label" for="form8Example4">RFC <span class="text-danger">*</span></label>
                                     <input type="text" name="rfc" id="rfc" class="form-control text"
                                         value="{{ $ltsproveedores->rfc}}" minlength="3" maxlength="60" required />
                                     <div class="valid-feedback">¡Se ve bien!</div>
@@ -147,8 +139,32 @@
                                 </div>
                             </div>
 
+                            <div class="col-md-6 col-6 mt-2">
+                                <div class="form-outline">
+                                    <label class="form-label" for="giro">Giro <span class="text-danger">*</span></label>
+                                    <input type="text" name="giro" id="giro" class="form-control text"
+                                        value="{{ $ltsproveedores->giro }}" minlength="3" maxlength="60" required />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-3 mt-2">
+                                @include('proveedores.partials.categorias', ['categorias' => $categorias ?? [], 'seleccionado' => $ltsproveedores->categoria_id ?? 0])
+                            </div>
+
                             <div class="col-md-3 col-12 mt-2">
-                                <label class="form-label">Evaluacion Proveedor</label>
+                                <label class="form-label">Homologación</label>
+                                <select class="form-select" name="homologacion" id="homologacion">
+                                    @foreach (\App\Support\HomologacionProveedor::ESTADOS as $claveHom => $nombreHom)
+                                        <option value="{{ $claveHom }}" {{ \App\Support\HomologacionProveedor::normalizar($ltsproveedores->homologacion ?? '') === $claveHom ? 'selected' : '' }}>{{ $nombreHom }}</option>
+                                    @endforeach
+                                </select>
+                                <small class="form-text fs-10">Prospecto y en revisión no se invitan. Suspendido y bloqueado no cotizan ni generan orden.</small>
+                            </div>
+
+                            <div class="col-md-3 col-12 mt-2">
+                                <label class="form-label">Evaluacion Proveedor <span class="text-danger">*</span></label>
                                 <select class="form-select" name="evaluacion" id="evaluacion" required>
                                     <option value="{{ $ltsproveedores->calificacion_proveedor }}" selected>
                                         {{ $ltsproveedores->calificacion_proveedor}}</option>
@@ -174,8 +190,8 @@
                             </div>
                         </div>
                         
-                        <div class="row" id="dias_credito_row" style="display: {{ $ltsproveedores->modo_pago == 'credito' ? 'flex' : 'none' }};">
-                            <div class="col-md-6 col-12 mt-2">
+                        <div class="row justify-content-end" id="dias_credito_row" style="display: {{ $ltsproveedores->modo_pago == 'credito' ? 'flex' : 'none' }};">
+                            <div class="col-md-3 col-12 mt-2">
                                 <div class="form-outline">
                                     <label class="form-label">Días de Crédito <span class="text-danger">*</span></label>
                                     <input type="number" name="dias_credito" id="dias_credito" 
@@ -188,18 +204,6 @@
                         </div>
 
                         <div class="row mt-3">
-                            <div class="col-12 mt-2">
-                                @include('proveedores.partials.categorias', ['categorias' => $categorias ?? [], 'seleccionado' => $ltsproveedores->categoria_id ?? 0])
-                            </div>
-                            <div class="col-md-4 col-12 mt-2">
-                                <label class="form-label">Homologación</label>
-                                <select class="form-select" name="homologacion" id="homologacion">
-                                    @foreach (\App\Support\HomologacionProveedor::ESTADOS as $claveHom => $nombreHom)
-                                        <option value="{{ $claveHom }}" {{ \App\Support\HomologacionProveedor::normalizar($ltsproveedores->homologacion ?? '') === $claveHom ? 'selected' : '' }}>{{ $nombreHom }}</option>
-                                    @endforeach
-                                </select>
-                                <div class="form-text">Prospecto y en revisión no se invitan. Suspendido y bloqueado no cotizan ni generan orden.</div>
-                            </div>
                             <div class="col-md-4 col-12 mt-2 d-flex align-items-end">
                                 <div class="form-check mb-2">
                                     <input class="form-check-input" type="checkbox" name="preferido" id="preferido" value="1" {{ !empty($ltsproveedores->preferido) ? 'checked' : '' }}>

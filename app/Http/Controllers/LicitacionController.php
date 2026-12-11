@@ -21,6 +21,8 @@ use App\Models\LicParamTipo;
 use App\Models\LicParamPlantilla;
 use App\Models\Requisicion;
 use App\Services\LicitacionParametroService;
+use App\Services\ProveedorDocumentacionService;
+use App\Support\HomologacionProveedor;
 
 
 class LicitacionController extends Controller
@@ -168,6 +170,14 @@ class LicitacionController extends Controller
 
     public function store(Request $request){
         try {
+            $idsPedidos = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('proveedores', [])))));
+            if ($request->exists('proveedores')) {
+                $idsValidos = $this->proveedoresElegiblesParaInvitar($idsPedidos);
+                if ($idsPedidos === [] || count($idsValidos) !== count($idsPedidos)) {
+                    return back()->withInput()->with('warningBD', 'No se puede invitar a un proveedor sin documentación completa o con contrato no vigente.');
+                }
+            }
+
             $payload = $request->only([
                 'nombre', 'folio', 'fecha_creacion', 'fecha_limite',
                 'descripcion_detalle', 'condiciones', 'proveedor_adjudicado_id', 'estado', 'id_servicio', 'tipo_param_id',
@@ -180,6 +190,10 @@ class LicitacionController extends Controller
                 ->resolverProyectoId($payload['proyecto_id'] ?? null);
 
             $Licitacion = Licitacion::create($payload);
+
+            if ($request->exists('proveedores')) {
+                $Licitacion->proveedores()->sync($idsValidos);
+            }
 
             if (! empty($payload['tipo_param_id'])) {
                 $this->paramService->clonarPlantillaALicitacion($Licitacion, (int) $payload['tipo_param_id']);
@@ -231,6 +245,36 @@ class LicitacionController extends Controller
         } catch(\Illuminate\Database\QueryException $ex) {
             return back()->with("warningBD", "No guardado correctamente: " . $ex->getMessage());
         }
+    }
+
+    /**
+     * Proveedores que sí se pueden invitar: homologación válida y documentación obligatoria al día.
+     *
+     * @param  array<int, int>  $ids
+     * @return array<int, int>
+     */
+    private function proveedoresElegiblesParaInvitar(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $docs = app(ProveedorDocumentacionService::class);
+        $catalogo = Proveedor::whereIn('id', $ids)->get()->keyBy('id');
+        $validos = [];
+
+        foreach ($ids as $id) {
+            $proveedor = $catalogo->get($id);
+            if (! $proveedor || ! HomologacionProveedor::puedeInvitar($proveedor->homologacion ?? null)) {
+                continue;
+            }
+            if (! $docs->estado($id)['puede_invitar']) {
+                continue;
+            }
+            $validos[] = $id;
+        }
+
+        return $validos;
     }
 
 

@@ -21,6 +21,7 @@ use App\Models\Proveedores;
 use App\Models\UserSucursal;
 use App\Support\HomologacionProveedor;
 use App\Services\ProveedorDocumentacionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
 use DB;
 use Log;
@@ -43,7 +44,6 @@ class ProveedorController extends Controller
         $varpantallas = $this->Traermenuenc();
         $varsubmenus = $this->Traermenudet();
         $varlistausers = $this->obtenerusuarios();
-        $proveedores = DB::select("SELECT * FROM tblprovedores where estado = 'A'");
         $alertasDocumentos = $this->alertasDocumentos();
         $alertasContratos = $this->alertasContratos();
         $categorias = $this->categoriasProveedor();
@@ -54,20 +54,143 @@ class ProveedorController extends Controller
         AND p.id_usuario IS NULL;");
 
         $docTipos = $this->docsService->tiposActivos();
-        $docEstados = $this->docsService->mapaEstados(array_map(fn ($p) => (int) $p->id, $proveedores));
 
         return view('proveedores/proveedoresIndex', compact(
             'varpantallas',
             'varsubmenus',
             'varlistausers',
-            'proveedores',
             'lista_proveedores',
             'alertasDocumentos',
             'alertasContratos',
             'categorias',
-            'docTipos',
-            'docEstados'
+            'docTipos'
         ));
+    }
+
+    public function proveedoresDatos(Request $request): JsonResponse
+    {
+        $query = DB::table('tblprovedores as p')
+            ->leftJoin('tblcategoria_proveedor as cat', 'cat.id', '=', 'p.categoria_id')
+            ->where('p.estado', 'A');
+
+        $recordsTotal = (clone $query)->count();
+
+        $search = trim((string) $request->input('search.value', ''));
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $clavesHomologacion = [];
+            foreach (HomologacionProveedor::ESTADOS as $clave => $etiqueta) {
+                if (mb_stripos($etiqueta, $search) !== false || mb_stripos($clave, $search) !== false) {
+                    $clavesHomologacion[] = $clave;
+                }
+            }
+            $query->where(function ($q) use ($like, $search, $clavesHomologacion) {
+                $q->where('p.nombre', 'like', $like)
+                    ->orWhere('p.telefono', 'like', $like)
+                    ->orWhere('p.direccion', 'like', $like)
+                    ->orWhere('p.nit', 'like', $like)
+                    ->orWhere('p.rfc', 'like', $like)
+                    ->orWhere('p.modo_pago', 'like', $like)
+                    ->orWhere('cat.nombre', 'like', $like);
+                if ($clavesHomologacion !== []) {
+                    $q->orWhereIn('p.homologacion', $clavesHomologacion);
+                }
+                $texto = str_replace(['á', 'é', 'í', 'ó', 'ú'], ['a', 'e', 'i', 'o', 'u'], mb_strtolower($search));
+                if (str_contains($texto, 'credito')) {
+                    $q->orWhere('p.modo_pago', 'credito');
+                }
+                if (str_contains($texto, 'contado')) {
+                    $q->orWhere('p.modo_pago', 'contado');
+                }
+                if (str_contains($texto, 'preferido')) {
+                    $q->orWhere('p.preferido', 1);
+                }
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+
+        $columnas = [
+            1 => 'p.nombre',
+            2 => 'p.telefono',
+            3 => 'p.direccion',
+            4 => 'p.estado',
+            5 => 'p.homologacion',
+            7 => 'p.contrato_fin',
+            8 => 'cat.nombre',
+            9 => 'p.nit',
+            10 => 'p.rfc',
+            11 => 'p.modo_pago',
+        ];
+        $indice = (int) $request->input('order.0.column', 1);
+        $direccion = $request->input('order.0.dir') === 'desc' ? 'desc' : 'asc';
+        $orderBy = $columnas[$indice] ?? 'p.nombre';
+
+        $start = max(0, (int) $request->input('start', 0));
+        $length = (int) $request->input('length', 25);
+        if ($length < 1) {
+            $length = 25;
+        }
+        $length = min($length, 100);
+
+        $filas = $query->select([
+            'p.id',
+            'p.nombre',
+            'p.telefono',
+            'p.direccion',
+            'p.estado',
+            'p.homologacion',
+            'p.preferido',
+            'p.nit',
+            'p.rfc',
+            'p.modo_pago',
+            'p.dias_credito',
+            'p.contrato_fin',
+            'cat.nombre as categoria',
+        ])->orderBy($orderBy, $direccion)
+            ->offset($start)
+            ->limit($length)
+            ->get();
+
+        $docEstados = $this->docsService->mapaEstados($filas->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        $data = $filas->map(function ($proveedor) use ($docEstados) {
+            $docEst = $docEstados[(int) $proveedor->id] ?? null;
+
+            return [
+                'nombre' => e($proveedor->nombre),
+                'telefono' => e($proveedor->telefono),
+                'direccion' => e($proveedor->direccion),
+                'estado' => $this->celdaEstadoProveedor((string) $proveedor->estado),
+                'homologacion' => $this->celdaHomologacionProveedor($proveedor),
+                'documentacion' => $this->celdaDocumentacionProveedor($docEst),
+                'contrato' => $this->celdaContratoProveedor($docEst),
+                'categoria' => e($proveedor->categoria ?: '—'),
+                'alias' => e($proveedor->nit),
+                'rfc' => e($proveedor->rfc),
+                'modo_pago' => $this->celdaModoPagoProveedor($proveedor),
+                'herramientas' => $this->celdaHerramientasProveedor($proveedor),
+            ];
+        })->values();
+
+        return response()->json([
+            'draw' => (int) $request->input('draw'),
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data,
+        ]);
+    }
+
+    public function personasAtencionProveedor(int $id)
+    {
+        $proveedor = DB::table('tblprovedores')->where('id', $id)->first(['id', 'nombre']);
+        if (! $proveedor) {
+            abort(404);
+        }
+
+        $personasAtencion = \App\Models\ProveedoresAtencion::where('id_proveedor', $id)->get();
+
+        return view('proveedores.partials.personas_atencion', compact('personasAtencion'));
     }
 
     public function guardarTipoDocumento(Request $request)
@@ -860,6 +983,104 @@ join tblmonedas m on pp.moneda = m.id
         $archivo->move($dir, $nombre);
 
         return 'archivos/proveedores/'.$id.'/'.$nombre;
+    }
+
+    private function celdaEstadoProveedor(string $estado): string
+    {
+        if ($estado === 'A') {
+            return '<span class="badge badge-success fw-normal fs-9"> Activo</span>';
+        }
+        if ($estado === 'C') {
+            return '<span class="badge badge-secondary fw-normal fs-9"> Cancelado</span>';
+        }
+        if ($estado === 'I') {
+            return '<span class="badge badge-danger fw-normal fs-9"> Inactivo</span>';
+        }
+
+        return '';
+    }
+
+    private function celdaHomologacionProveedor(object $proveedor): string
+    {
+        $homologacion = HomologacionProveedor::normalizar($proveedor->homologacion ?? '');
+        if (in_array($homologacion, ['suspendido', 'bloqueado'], true)) {
+            $clase = 'bg-danger';
+        } elseif ($homologacion === 'condicionado') {
+            $clase = 'bg-warning text-dark';
+        } elseif ($homologacion === 'aprobado') {
+            $clase = 'bg-success';
+        } else {
+            $clase = 'bg-secondary';
+        }
+
+        $html = '<div class="homologacion-badges">'
+            .'<span class="badge '.$clase.'">'.e(HomologacionProveedor::etiqueta($homologacion)).'</span>';
+        if (! empty($proveedor->preferido)) {
+            $html .= '<span class="badge homologacion-preferido">Preferido</span>';
+        }
+
+        return $html.'</div>';
+    }
+
+    private function celdaDocumentacionProveedor(?array $docEst): string
+    {
+        if (! $docEst) {
+            return '—';
+        }
+
+        $titulo = ! empty($docEst['faltantes'])
+            ? 'Faltan: '.implode(', ', $docEst['faltantes'])
+            : (string) $docEst['etiqueta'];
+
+        return '<span class="badge '.e($docEst['clase']).'" title="'.e($titulo).'">'.e($docEst['etiqueta']).'</span>';
+    }
+
+    private function celdaContratoProveedor(?array $docEst): string
+    {
+        if ($docEst && ! empty($docEst['contrato_fin'])) {
+            $fin = Carbon::parse($docEst['contrato_fin']);
+            if ($docEst['contrato_estado'] === 'vencido') {
+                $clase = 'bg-danger';
+            } elseif ($docEst['contrato_estado'] === 'por_vencer') {
+                $clase = 'bg-warning text-dark';
+            } else {
+                $clase = 'bg-success';
+            }
+
+            return '<span class="badge '.$clase.'">'.$fin->format('d/m/Y').'</span>';
+        }
+
+        return '<span class="badge bg-secondary">Sin fecha</span>';
+    }
+
+    private function celdaModoPagoProveedor(object $proveedor): string
+    {
+        if ($proveedor->modo_pago === 'credito') {
+            return '<div class="modo-pago-celda">'
+                .'<span class="badge bg-warning text-dark">Crédito</span>'
+                .'<span class="modo-pago-dias">'.e($proveedor->dias_credito).' días</span>'
+                .'</div>';
+        }
+
+        return '<span class="badge bg-success">Contado</span>';
+    }
+
+    private function celdaHerramientasProveedor(object $proveedor): string
+    {
+        $id = (int) $proveedor->id;
+        $nombre = e($proveedor->nombre);
+        $documentos = e(route('proveedores.documentos', $id));
+
+        return '<a href="/editar_proveedor/'.$id.'" class="btn btn-primary" title="Editar proveedor">'
+            .'<i class="fa-solid fa-pen fs-8"></i></a> '
+            .'<a href="'.$documentos.'" class="btn btn-warning" title="Ver documentos">'
+            .'<i class="fa-solid fa-file-lines fs-8"></i></a> '
+            .'<button type="button" class="btn btn-baseColor js-personas-proveedor" data-id="'.$id.'" data-nombre="'.$nombre.'" title="Ver personas de atención">'
+            .'<i class="fa-solid fa-users fs-8"></i></button> '
+            .'<a href="/ProductosProveedor/'.$id.'" class="btn btn-success" title="Productos del proveedor">'
+            .'<i class="fa-solid fa-bag-shopping fs-8"></i></a> '
+            .'<button type="button" class="btn btn-danger js-eliminar-proveedor" data-id="'.$id.'" title="Eliminar proveedor">'
+            .'<i class="fa-solid fa-trash fs-8"></i></button>';
     }
 
 }

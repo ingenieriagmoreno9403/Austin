@@ -36,6 +36,41 @@
     @endphp
 @endif
 <link href="{{ asset('css/vistas.css') }}" rel="stylesheet">
+<style>
+    .cat-agregar {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch;
+        width: 100%;
+    }
+    .cat-agregar > .form-select:not(.select2-hidden-accessible) {
+        flex: 1 1 auto;
+        width: 1% !important;
+        min-width: 0;
+        border-top-right-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+    }
+    .cat-agregar > .select2-container {
+        flex: 1 1 auto;
+        width: 1% !important;
+        min-width: 0;
+    }
+    .cat-agregar .select2-selection--single {
+        min-height: 44px;
+        border-top-right-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+    }
+    .cat-agregar > .btn {
+        flex: 0 0 46px;
+        width: 46px !important;
+        min-width: 46px;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-top-left-radius: 0 !important;
+        border-bottom-left-radius: 0 !important;
+        box-shadow: none !important;
+    }
+</style>
 
 <div class="container-fluid format_page">
     <div class="row mb-4">
@@ -62,13 +97,13 @@
     </div>
 
     <div class="card p-4 pb-0 bg-body rounded">
-        <form class="needs-validation msform" method="post" action="{{route('minsertapro')}}" enctype="multipart/form-data" novalidate>
+        <form class="needs-validation form" method="post" action="{{route('minsertapro')}}" enctype="multipart/form-data" novalidate>
             @csrf
 
             <div class="row">
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                    <label class="form-label" for="form8Example4">SKU</label>
+                    <label class="form-label" for="form8Example4">SKU <span class="text-danger">*</span></label>
                         <input type="text"  class="form-control text" name="sku" id="sku" minlength="3" maxlength="100"  required />
                         <div class="valid-feedback">¡Se ve bien!</div>
                         <div class="invalid-feedback">Por favor, completa la información requerida.</div>                      
@@ -77,7 +112,7 @@
 
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                    <label class="form-label" for="form8Example4">Codigo Barras</label>
+                    <label class="form-label" for="form8Example4">Codigo Barras <span class="text-danger">*</span></label>
                         <input type="number"  class="form-control text" name="codigo_barras" id="codigo_barras" minlength="3" maxlength="100"  required />
                         <div class="valid-feedback">¡Se ve bien!</div>
                         <div class="invalid-feedback">Por favor, completa la información requerida.</div>                      
@@ -86,15 +121,14 @@
 
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                        <label class="form-label" >Proveedor</label> 
-                        <select name="id_proveedor" id="" class="form-control">
-                        <option selected value="0">Por definir</option>
-                        @foreach($listadoprovedores as $ltsprov)
-                        <option value="{{$ltsprov->id}}">{{$ltsprov->nombre}}</option>
-                        @endforeach
-                        </select> 
-                        <div class="valid-feedback">¡Se ve bien!</div>
-                        <div class="invalid-feedback">Por favor, completa la información requerida.</div>
+                        <label class="form-label" for="id_proveedor">Proveedor recomendado</label>
+                        <select name="id_proveedor" id="id_proveedor" class="form-select js-proveedor-recomendado">
+                            <option value="0">Sin recomendación</option>
+                            @foreach($listadoprovedores->sortBy('nombre', SORT_NATURAL | SORT_FLAG_CASE) as $ltsprov)
+                                <option value="{{ $ltsprov->id }}">{{ $ltsprov->nombre }}</option>
+                            @endforeach
+                        </select>
+                        <div class="form-text text-muted">Solo es una recomendación. No obliga a comprarle a este proveedor.</div>
                     </div>
                 </div>
             </div>
@@ -102,7 +136,7 @@
             <div class="row">
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                        <label class="form-label">Nombre Producto</label>
+                        <label class="form-label">Nombre Producto <span class="text-danger">*</span></label>
                         <input type="text"  name="nombre" id="nombre" class="form-control text" minlength="3" maxlength="60"   required />
                         <div class="valid-feedback">¡Se ve bien!</div>
                         <div class="invalid-feedback">Por favor, completa la información requerida.</div>
@@ -125,16 +159,16 @@
             <div class="row">
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                        <label class="form-label" for="id_categoria_select">Categoría</label>
-                        <div class="d-flex gap-2 align-items-stretch flex-wrap">
-                            <select name="id_categoria" id="id_categoria_select" class="form-select flex-grow-1" required>
-                                <option value="">...</option>
+                        <label class="form-label" for="id_categoria_select">Categoría <span class="text-danger">*</span></label>
+                        <div class="input-group cat-agregar">
+                            <select name="id_categoria" id="id_categoria_select" class="form-select js-categoria" required>
+                                <option value=""></option>
                                 @foreach($Listacategoriaproductos as $cat)
                                 <option value="{{$cat->id}}">{{$cat->nombre}}</option>
                                 @endforeach
                             </select>
-                            <button type="button" class="btn btn-outline-primary text-nowrap" id="btnAgregarCategoriaProducto" title="Registrar una nueva categoría">
-                                <i class="fa-solid fa-plus"></i> Agregar categoría
+                            <button type="button" class="btn btn-outline-primary" id="btnAgregarCategoriaProducto" title="Agregar categoría" aria-label="Agregar categoría">
+                                <i class="fa-solid fa-plus"></i>
                             </button>
                         </div>
                         <div class="valid-feedback">¡Se ve bien!</div>
@@ -144,7 +178,7 @@
 
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                        <label class="form-label" >Unidad de medida</label> 
+                        <label class="form-label">Unidad de medida <span class="text-danger">*</span></label> 
                         <select name="id_unidad_medida" id="" class="form-select" required>
                             <option value="">...</option>
                             @foreach($Listadounidadesmedida as $umedida)
@@ -158,7 +192,7 @@
 
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                    <label class="form-label" for="form8Example4">Piezas por unidad de medida</label>
+                    <label class="form-label" for="form8Example4">Piezas por unidad de medida <span class="text-danger">*</span></label>
                         <input type="number"  class="form-control text" name="piezasxuni" id="piezasxuni" required/>
                         <div class="valid-feedback">¡Se ve bien!</div>
                         <div class="invalid-feedback">Por favor, completa la información requerida.</div>                      
@@ -169,7 +203,7 @@
             <div class="row">
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                        <label class="form-label" for="form8Example4">Costo Unitario</label>
+                        <label class="form-label" for="form8Example4">Costo Unitario <span class="text-danger">*</span></label>
                         <input type="number" step="any" name="precio_unitario" id="precio_unitario" class="form-control text" required/>
                         <div class="valid-feedback">¡Se ve bien!</div>
                         <div class="invalid-feedback">Por favor, completa la información requerida.</div>
@@ -178,7 +212,7 @@
 
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                        <label class="form-label" >Costo Compra</label> 
+                        <label class="form-label">Costo Compra <span class="text-danger">*</span></label> 
                         <input type="number"  step="any" name="costo_compra" id="costo_compra" class="form-control text"   minlength="3" maxlength="100"  required />  
                         <div class="valid-feedback">¡Se ve bien!</div>
                         <div class="invalid-feedback">Por favor, completa la información requerida.</div>
@@ -187,7 +221,7 @@
 
                 <div class="col-md-4 col-12 mb-3">
                     <div class="form-outline">
-                        <label class="form-label" >Costo venta</label> 
+                        <label class="form-label">Costo venta <span class="text-danger">*</span></label> 
                         <input type="number"  step="any" name="costo_venta" id="costo_venta" class="form-control text"   minlength="3" maxlength="100"  required />  
                         <div class="valid-feedback">¡Se ve bien!</div>
                         <div class="invalid-feedback">Por favor, completa la información requerida.</div>
@@ -198,7 +232,7 @@
             <div class="row">
                 <div class="col-md-6 col-12 mb-3">
                     <div class="form-outline">
-                        <label class="form-label" >Existencia Minima</label> 
+                        <label class="form-label">Existencia Minima <span class="text-danger">*</span></label> 
                         <input type="number" step="0.01" min="0" placeholder="0" name="minima_existencia" id="minima_existencia" class="form-control text" required />  
                         <div class="valid-feedback">¡Se ve bien!</div>
                         <div class="invalid-feedback">Por favor, completa la información requerida.</div>
@@ -207,7 +241,7 @@
 
                 <div class="col-md-6 col-12 mb-3">
                     <div class="form-outline">
-                        <label class="form-label" >Existencia Maxima</label> 
+                        <label class="form-label">Existencia Maxima <span class="text-danger">*</span></label> 
                         <input type="number" step="0.01" min="0" placeholder="0" name="maxima_existencia" id="maxima_existencia" class="form-control text" required />  
                         <div class="valid-feedback">¡Se ve bien!</div>
                         <div class="invalid-feedback">Por favor, completa la información requerida.</div>
@@ -256,6 +290,29 @@
 <script src="{{ asset('js/validaPDF.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () {
+        if (!window.jQuery || !jQuery.fn.select2) {
+            return;
+        }
+        jQuery('.js-proveedor-recomendado, .js-categoria').each(function () {
+            var $el = jQuery(this);
+            if ($el.hasClass('select2-hidden-accessible')) {
+                try { $el.select2('destroy'); } catch (e) {}
+            }
+            $el.next('.select2-container').remove();
+            $el.removeAttr('data-select2-id').removeClass('select2-hidden-accessible');
+            $el.find('option').removeAttr('data-select2-id');
+            var opciones = {
+                width: '100%',
+                dropdownParent: jQuery(document.body)
+            };
+            if ($el.hasClass('js-categoria')) {
+                opciones.placeholder = 'Buscar categoría';
+            }
+            $el.select2(opciones);
+        });
+    }, 0);
+
     var btnCat = document.getElementById('btnAgregarCategoriaProducto');
     var selCat = document.getElementById('id_categoria_select');
     var urlStore = @json(route('productos.categoria.store'));
@@ -272,18 +329,32 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!n || !String(n).trim()) {
                 return;
             }
-            guardarCategoriaProducto(String(n).trim());
+            guardarCategoriaProducto(String(n).trim().toUpperCase());
             return;
         }
         Swal.fire({
             title: 'Nueva categoría',
             input: 'text',
             inputLabel: 'Nombre',
-            inputPlaceholder: 'Ej. Ferretería',
+            inputPlaceholder: 'EJ. FERRETERÍA',
             showCancelButton: true,
+            reverseButtons: true,
             confirmButtonText: 'Guardar',
             cancelButtonText: 'Cancelar',
-            confirmButtonColor: '#fd7e14',
+            confirmButtonColor: '#111827',
+            didOpen: function () {
+                var input = Swal.getInput();
+                if (!input) {
+                    return;
+                }
+                input.style.textTransform = 'uppercase';
+                input.addEventListener('input', function () {
+                    var inicio = input.selectionStart;
+                    var fin = input.selectionEnd;
+                    input.value = input.value.toUpperCase();
+                    input.setSelectionRange(inicio, fin);
+                });
+            },
             inputValidator: function (value) {
                 if (!value || !String(value).trim()) {
                     return 'Escribe un nombre';
@@ -291,7 +362,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }).then(function (result) {
             if (result.isConfirmed && result.value) {
-                guardarCategoriaProducto(String(result.value).trim());
+                guardarCategoriaProducto(String(result.value).trim().toUpperCase());
             }
         });
     });
@@ -330,7 +401,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 selCat.appendChild(opt);
             }
             selCat.value = String(id);
-            selCat.dispatchEvent(new Event('change', { bubbles: true }));
+            if (window.jQuery) {
+                jQuery(selCat).val(String(id)).trigger('change');
+            }
             if (typeof Swal !== 'undefined') {
                 Swal.fire({ icon: 'success', title: 'Listo', text: res.body.message || 'Categoría agregada.', timer: 2000, showConfirmButton: false });
             }

@@ -580,6 +580,8 @@ use App\Http\Controllers\ProyeccionesVentasController;
 
     //modulo Proveedores
     Route::get('/proveedores', 'App\Http\Controllers\ProveedorController@indexproveedores')->name('proveedores');
+    Route::get('/proveedores/datos', 'App\Http\Controllers\ProveedorController@proveedoresDatos')->name('proveedores.datos');
+    Route::get('/proveedores/{id}/personas-atencion', 'App\Http\Controllers\ProveedorController@personasAtencionProveedor')->name('proveedores.personas');
     Route::get('/historial_proveedores', 'App\Http\Controllers\ProveedorController@historialproveedores')->name('historial_proveedores');
     Route::get('/licitacion_proveedores', 'App\Http\Controllers\ProveedorController@licitacionesproveedores')->name('licitacion_proveedores');
     Route::post('/insertarproveedor', 'App\Http\Controllers\ProveedorController@insertarproveedor')->name('insertarproveedor');
@@ -683,6 +685,7 @@ use App\Http\Controllers\ProyeccionesVentasController;
 
     //Rutas de productos
     Route::get('/productos', 'App\Http\Controllers\ProductosController@productos')->name('productos');
+    Route::get('/productos/datos', [App\Http\Controllers\ProductosController::class, 'productosDatos'])->name('productos.datos');
     Route::get('/pinsertaroductos',[App\Http\Controllers\ProductosController::class, 'pinsertaroductos'])->name('pinsertaroductos');
     Route::post('/productos/categoria', [App\Http\Controllers\ProductosController::class, 'storeCategoriaProducto'])->name('productos.categoria.store');
     Route::post('/minsertapro',[App\Http\Controllers\ProductosController::class, 'minsertapro'])->name('minsertapro');

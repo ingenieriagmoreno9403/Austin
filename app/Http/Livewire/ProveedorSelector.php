@@ -99,10 +99,35 @@ class ProveedorSelector extends Component
             return;
         }
 
-        $ids = array_values(array_unique(array_map('intval', $this->proveedoresSeleccionados)));
+        $yaInvitados = DB::table('tbllicitacion_proveedor')
+            ->where('licitacion_id', $this->licitacionId)
+            ->pluck('proveedor_id')
+            ->map(function ($id) {
+                return (int) $id;
+            })
+            ->all();
+
+        $ids = [];
+        foreach (array_values(array_unique(array_map('intval', $this->proveedoresSeleccionados))) as $id) {
+            if (in_array($id, $yaInvitados, true) || $this->puedeInvitar($id)) {
+                $ids[] = $id;
+            }
+        }
+
+        $this->proveedoresSeleccionados = $ids;
         Licitacion::findOrFail($this->licitacionId)
             ->proveedores()
             ->sync($ids);
+    }
+
+    protected function puedeInvitar(int $id): bool
+    {
+        $proveedor = Proveedor::find($id);
+        if (! $proveedor || ! HomologacionProveedor::puedeInvitar($proveedor->homologacion ?? null)) {
+            return false;
+        }
+
+        return (bool) $this->docsService()->estado($id)['puede_invitar'];
     }
 
     public function rules()
@@ -192,7 +217,9 @@ class ProveedorSelector extends Component
             $this->validate();
 
             // Enviar evento para indicar que todo está listo para enviar el formulario
-            $this->dispatchBrowserEvent('proveedores-validos');
+            $this->dispatchBrowserEvent('proveedores-validos', [
+                'ids' => array_values(array_map('intval', $this->proveedoresSeleccionados)),
+            ]);
         } catch (ValidationException $e) {
             $this->dispatchBrowserEvent('proveedores-no-validos', [
                 'mensaje' => 'Debes seleccionar al menos un proveedor.'
@@ -239,7 +266,8 @@ class ProveedorSelector extends Component
             ->paginate(10);
 
         $idsPagina = $page->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $docEstados = $this->docsService()->mapaEstados($idsPagina);
+        $idsSeleccionados = array_map('intval', $this->proveedoresSeleccionados);
+        $docEstados = $this->docsService()->mapaEstados(array_values(array_unique(array_merge($idsPagina, $idsSeleccionados))));
 
         return view('livewire.proveedor-selector', [
             'proveedoresDisponibles' => $page,

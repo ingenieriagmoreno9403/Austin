@@ -10,6 +10,7 @@ use App\Traits\ProveedoresTraits;
 use Carbon\Carbon;
 use App\Traits\SistemasTraits;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class ProductosController extends Controller
 {
@@ -28,11 +29,115 @@ class ProductosController extends Controller
     {
         $varpantallas =  $this->Traermenuenc();
         $varsubmenus =   $this->Traermenudet();
-        $Listadoproductos = $this->Listadoproductos();
         $permisos1 = $this->forpermisos('crear_product');
-        $permisos2 = $this->forpermisos('edit_product');
 
-        return view('Productos.productos',compact('varpantallas','varsubmenus','Listadoproductos','permisos1','permisos2'));
+        return view('Productos.productos', compact('varpantallas', 'varsubmenus', 'permisos1'));
+    }
+
+    public function productosDatos(Request $request): JsonResponse
+    {
+        $query = DB::table('tblproductos as a')
+            ->join('tblcategoria_producto as b', 'a.id_categoria', '=', 'b.id')
+            ->leftJoin('tblprovedores as c', 'c.id', '=', 'a.id_proveedor')
+            ->join('tblunidadesmedida as d', 'd.id', '=', 'a.id_unidad_medida');
+
+        $recordsTotal = (clone $query)->count();
+
+        $search = trim((string) $request->input('search.value', ''));
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function ($q) use ($like) {
+                $q->where('a.sku', 'like', $like)
+                    ->orWhere('a.codigo_barras', 'like', $like)
+                    ->orWhere('a.nombre', 'like', $like)
+                    ->orWhere('a.descripcion', 'like', $like)
+                    ->orWhere('b.nombre', 'like', $like)
+                    ->orWhere('d.nombre', 'like', $like)
+                    ->orWhere('c.nombre', 'like', $like);
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+
+        $columnas = [
+            2 => 'a.sku',
+            3 => 'a.codigo_barras',
+            4 => 'a.nombre',
+            5 => 'a.descripcion',
+            6 => 'b.nombre',
+            7 => 'd.nombre',
+            8 => 'c.nombre',
+            9 => 'a.precio_unitario',
+            10 => 'a.costo_compra',
+            11 => 'a.costo_venta',
+            12 => 'a.minima_existencia',
+            13 => 'a.maxima_existencia',
+            14 => 'a.fecha_ultima_entrada',
+            15 => 'a.fecha_ultima_salida',
+        ];
+        $indice = (int) $request->input('order.0.column', 4);
+        $direccion = $request->input('order.0.dir') === 'desc' ? 'desc' : 'asc';
+        $orderBy = $columnas[$indice] ?? 'a.nombre';
+
+        $start = max(0, (int) $request->input('start', 0));
+        $length = (int) $request->input('length', 25);
+        if ($length < 1) {
+            $length = 25;
+        }
+        $length = min($length, 100);
+
+        $filas = $query->select([
+            'a.id as idproducto',
+            'a.sku',
+            'a.codigo_barras',
+            'a.nombre',
+            'a.descripcion',
+            'b.nombre as nombrecate',
+            'd.nombre as unidadmedida',
+            'c.nombre as provedor',
+            'a.precio_unitario',
+            'a.costo_compra',
+            'a.costo_venta',
+            'a.minima_existencia',
+            'a.maxima_existencia',
+            'a.fecha_ultima_entrada',
+            'a.fecha_ultima_salida',
+            'a.ruta_img1',
+        ])->orderBy($orderBy, $direccion)
+            ->offset($start)
+            ->limit($length)
+            ->get();
+
+        $puedeEditar = $this->forpermisos('edit_product') === 'edit_product';
+        $data = $filas->map(function ($pro) use ($puedeEditar) {
+            return [
+                'herramientas' => $this->celdaHerramientaProducto($pro, $puedeEditar),
+                'imagen' => $this->celdaImagenProducto($pro),
+                'sku' => e($pro->sku),
+                'codigo_barras' => e($pro->codigo_barras),
+                'nombre' => '<span class="prod-nombre">'.e($pro->nombre).'</span>',
+                'descripcion' => $this->celdaDescripcionProducto($pro->descripcion),
+                'categoria' => '<span class="badge badge-secondary fw-normal fs-9">'.e($pro->nombrecate).'</span>',
+                'unidad' => e($pro->unidadmedida),
+                'proveedor' => $pro->provedor
+                    ? e($pro->provedor)
+                    : '<span class="text-muted">Sin recomendación</span>',
+                'precio_unitario' => '$ '.number_format((float) $pro->precio_unitario, 2),
+                'costo_compra' => '$ '.number_format((float) $pro->costo_compra, 2),
+                'costo_venta' => '$ '.number_format((float) $pro->costo_venta, 2),
+                'minima_existencia' => e($pro->minima_existencia),
+                'maxima_existencia' => e($pro->maxima_existencia),
+                'fecha_ultima_entrada' => $this->fechaProducto($pro->fecha_ultima_entrada),
+                'fecha_ultima_salida' => $this->fechaProducto($pro->fecha_ultima_salida),
+            ];
+        })->values();
+
+        return response()->json([
+            'draw' => (int) $request->input('draw'),
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data,
+        ]);
     }
 
     public function pinsertaroductos()
@@ -55,7 +160,7 @@ class ProductosController extends Controller
         $request->validate([
             'nombre' => ['required', 'string', 'max:200'],
         ]);
-        $nombre = trim($request->input('nombre'));
+        $nombre = mb_strtoupper(trim($request->input('nombre')), 'UTF-8');
         try {
             $res = $this->insertarCategoriaProducto($nombre);
             $id = $res['id'];
@@ -288,6 +393,52 @@ class ProductosController extends Controller
         else
         {
             return back()->with("error","no guardado correctamente"); 
+        }
+    }
+
+    private function celdaHerramientaProducto(object $pro, bool $puedeEditar): string
+    {
+        if (! $puedeEditar) {
+            return '<button class="btn btn-primary" type="button" disabled><i class="fa-solid fa-pen fs-8"></i></button>';
+        }
+
+        $url = url('/pactualizaprod/'.(int) $pro->idproducto);
+
+        return '<a class="btn btn-primary" href="'.e($url).'"><i class="fa-solid fa-pen fs-8"></i></a>';
+    }
+
+    private function celdaImagenProducto(object $pro): string
+    {
+        $src = asset('Images/Productos/producto.jpg');
+        if (! empty($pro->ruta_img1)) {
+            $src = asset('Images/Productos/'.$pro->sku.'/'.$pro->ruta_img1);
+        }
+
+        return '<img src="'.e($src).'" class="rounded-3 shadow" style="height:50px;width:50px;object-fit:cover;" alt="Producto" loading="lazy">';
+    }
+
+    private function celdaDescripcionProducto(?string $texto): string
+    {
+        $texto = trim((string) $texto);
+        if ($texto === '') {
+            return '<span class="text-muted">—</span>';
+        }
+
+        $safe = e($texto);
+
+        return '<button type="button" class="btn btn-outline-secondary btn-sm js-prod-texto" title="Ver descripción" data-titulo="Descripción" data-texto="'.$safe.'"><i class="fa-solid fa-eye"></i><span class="visually-hidden">'.$safe.'</span></button>';
+    }
+
+    private function fechaProducto(mixed $valor): string
+    {
+        if ($valor === null || $valor === '' || $valor === '0000-00-00' || $valor === '0000-00-00 00:00:00') {
+            return '—';
+        }
+
+        try {
+            return Carbon::parse($valor)->format('d/m/Y');
+        } catch (\Throwable $e) {
+            return '—';
         }
     }
 

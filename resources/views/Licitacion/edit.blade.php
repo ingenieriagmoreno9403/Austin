@@ -90,7 +90,7 @@
                     </div>
                     <div>
                         <h3 class="lic-form__section-title">2. Proveedores invitados</h3>
-                        <p class="lic-form__section-subtitle">Selecciona al menos un proveedor para continuar.</p>
+                        <p class="lic-form__section-subtitle">Solo puedes invitar proveedores con documentación obligatoria completa y contrato vigente.</p>
                     </div>
                 </div>
                 <span class="lic-form__badge-req">

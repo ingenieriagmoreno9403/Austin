@@ -99,6 +99,55 @@
     .cd-alerta .ttl { font-size: .86rem; font-weight: 600; color: #0f172a; }
     .cd-alerta .det { font-size: .78rem; color: #64748b; }
     .cd-updated { font-size: .78rem; color: #94a3b8; }
+    .cd-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .65rem 1.15rem;
+    }
+    .cd-field {
+        display: inline-flex;
+        align-items: center;
+        gap: .45rem;
+        min-width: 0;
+    }
+    .cd-field label {
+        margin: 0;
+        font-size: .72rem;
+        font-weight: 600;
+        color: #94a3b8;
+        white-space: nowrap;
+        line-height: 1;
+    }
+    .cd-field .form-control {
+        height: 34px;
+        border-radius: 12px;
+        padding-top: 0;
+        padding-bottom: 0;
+        font-size: .84rem;
+    }
+    .cd-field input[type="date"] {
+        width: 158px;
+    }
+    .cd-field input[readonly] {
+        width: 84px;
+        background: #f8fafc !important;
+        color: #475569 !important;
+    }
+    .cd-filter-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        margin-left: auto;
+    }
+    .cd-filter-actions .btn {
+        height: 34px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 .95rem;
+        font-size: .84rem;
+    }
 </style>
 
 <div class="container-fluid format_page">
@@ -123,22 +172,22 @@
     </div>
 
     <div class="cd-header mb-3">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label mb-1">Desde</label>
-                <input type="date" id="cd-desde" class="form-control form-control-sm" value="{{ $desde }}">
+        <div class="cd-filters">
+            <div class="cd-field">
+                <label for="cd-desde">Desde</label>
+                <input type="date" id="cd-desde" class="form-control" value="{{ $desde }}">
             </div>
-            <div class="col-md-3">
-                <label class="form-label mb-1">Hasta</label>
-                <input type="date" id="cd-hasta" class="form-control form-control-sm" value="{{ $hasta }}">
+            <div class="cd-field">
+                <label for="cd-hasta">Hasta</label>
+                <input type="date" id="cd-hasta" class="form-control" value="{{ $hasta }}">
             </div>
-            <div class="col-md-2">
-                <label class="form-label mb-1">Moneda</label>
-                <input type="text" class="form-control form-control-sm" value="MXN" readonly>
+            <div class="cd-field">
+                <label for="cd-moneda">Moneda</label>
+                <input type="text" id="cd-moneda" class="form-control" value="MXN" readonly>
             </div>
-            <div class="col-md-4 d-flex gap-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="cd-12m">Últimos 12 meses</button>
-                <button type="button" class="btn btn-sm btn-primary" id="cd-refresh">Actualizar</button>
+            <div class="cd-filter-actions">
+                <button type="button" class="btn btn-outline-secondary" id="cd-12m">Últimos 12 meses</button>
+                <button type="button" class="btn btn-primary" id="cd-refresh">Actualizar</button>
             </div>
         </div>
         <div class="cd-updated mt-2" id="cd-updated">Cargando…</div>

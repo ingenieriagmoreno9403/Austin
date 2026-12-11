@@ -53,7 +53,7 @@ trait ProductosTraits
                             a.id_unidad_medida,
                             d.nombre as unidadmedida,
                             a.id_proveedor,
-                            b.nombre as provedor,
+                            c.nombre as provedor,
                             a.costo_compra,
                             a.costo_venta,
                             a.minima_existencia,
@@ -185,7 +185,7 @@ trait ProductosTraits
         $costo_compraInsertapro->costo_venta = $costo_venta;
         $costo_compraInsertapro->minima_existencia = $minima_existencia;
         $costo_compraInsertapro->maxima_existencia = $maxima_existencia;
-        $costo_compraInsertapro->fecha_ultima_entrada = $fecha_entrada;
+        $costo_compraInsertapro->fecha_ultima_entrada = $fecha_entrada !== '' ? $fecha_entrada : null;
         if($ruta_img1 != "null"){
             $costo_compraInsertapro->ruta_img1 = $ruta_img1;
         }

@@ -4848,6 +4848,28 @@ table.table thead th,
     white-space: nowrap;
 }
 
+.prov-selector__item--bloqueado {
+    background: #fff7f7;
+    border-color: #fecaca;
+}
+
+.prov-selector__doc-ok,
+.prov-selector__doc-falta {
+    margin: 0.2rem 0 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: normal;
+}
+
+.prov-selector__doc-ok {
+    color: #047857;
+}
+
+.prov-selector__doc-falta {
+    color: #b91c1c;
+}
+
 .prov-selector__item-actions {
     display: inline-flex;
     align-items: center;

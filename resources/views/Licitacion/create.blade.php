@@ -23,6 +23,7 @@
         class="needs-validation" novalidate>
         @csrf
         <input type="hidden" id="detalle_json" name="detalle_json">
+        <div id="proveedores-hidden"></div>
 
         <div class="lic-form__section">
             <div class="lic-form__section-head">
@@ -72,7 +73,7 @@
                     </div>
                     <div>
                         <h3 class="lic-form__section-title">2. Proveedores invitados</h3>
-                        <p class="lic-form__section-subtitle">Selecciona al menos un proveedor para continuar.</p>
+                        <p class="lic-form__section-subtitle">Solo puedes invitar proveedores con documentación obligatoria completa y contrato vigente.</p>
                     </div>
                 </div>
                 <span class="lic-form__badge-req">
@@ -160,11 +161,36 @@
         });
     });
 
-    window.addEventListener('proveedores-validos', function () {
+    let formSubmitted = false;
+
+    window.addEventListener('productos-validados-listos', function () {
+        Livewire.emit('validarProveedores');
+    });
+
+    window.addEventListener('proveedores-validos', function (event) {
+        if (formSubmitted) {
+            return;
+        }
+        formSubmitted = true;
+
+        const ids = (event.detail && event.detail.ids) ? event.detail.ids : [];
+        const holder = document.getElementById('proveedores-hidden');
+        if (holder) {
+            holder.innerHTML = '';
+            ids.forEach(function (id) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'proveedores[]';
+                input.value = id;
+                holder.appendChild(input);
+            });
+        }
+
         document.querySelector('#form-licitacion').submit();
     });
 
     window.addEventListener('proveedores-no-validos', function (event) {
+        formSubmitted = false;
         toggleBotonesGuardar(false);
         const seccion = document.getElementById('seccion-proveedores');
         if (seccion) {
@@ -179,6 +205,7 @@
     });
 
     window.addEventListener('error-evento', function (event) {
+        formSubmitted = false;
         toggleBotonesGuardar(false);
 
         Swal.fire({
