@@ -11,13 +11,19 @@ class ProveedorDocumentacionService
     /** Días de anticipación para considerar contrato “por vencer”. */
     public const DIAS_POR_VENCER = 30;
 
+    private ?Collection $tiposCache = null;
+
     public function tiposActivos(): Collection
     {
-        return DB::table('tbl_prov_doc_tipos')
-            ->where('activo', 1)
-            ->orderBy('orden')
-            ->orderBy('id')
-            ->get();
+        if ($this->tiposCache === null) {
+            $this->tiposCache = DB::table('tbl_prov_doc_tipos')
+                ->where('activo', 1)
+                ->orderBy('orden')
+                ->orderBy('id')
+                ->get();
+        }
+
+        return $this->tiposCache;
     }
 
     public function tiposObligatorios(): Collection
@@ -40,28 +46,36 @@ class ProveedorDocumentacionService
      */
     public function estado(int $proveedorId): array
     {
-        $tipos = $this->tiposActivos();
-        $docs = DB::table('tblproveedor_documentos')
-            ->where('proveedor_id', $proveedorId)
-            ->get();
+        return $this->mapaEstados([$proveedorId])[$proveedorId];
+    }
 
+    /**
+     * @param  Collection<int, object>  $docs
+     */
+    private function evaluarEstado(Collection $tipos, Collection $docs, ?object $ficha): array
+    {
         $faltantes = [];
         foreach ($tipos->where('obligatorio', 1) as $tipo) {
             $doc = $this->docDeTipo($docs, (int) $tipo->id, (string) $tipo->clave, (string) $tipo->nombre);
             $tieneArchivo = $doc && ! empty($doc->archivo);
             if (! $tieneArchivo) {
-                // Contrato legado en ficha del proveedor
-                if ((int) $tipo->es_contrato === 1) {
-                    $prov = DB::table('tblprovedores')->where('id', $proveedorId)->first(['contrato_archivo', 'contrato_fin']);
-                    if ($prov && ! empty($prov->contrato_archivo)) {
-                        continue;
-                    }
+                if ((int) $tipo->es_contrato === 1 && $ficha && ! empty($ficha->contrato_archivo)) {
+                    continue;
                 }
                 $faltantes[] = $tipo->nombre;
             }
         }
 
-        $contratoFin = $this->fechaContrato($proveedorId, $tipos, $docs);
+        $contratoFin = ($ficha && ! empty($ficha->contrato_fin)) ? (string) $ficha->contrato_fin : null;
+        if (! $contratoFin) {
+            $tipoContrato = $tipos->first(fn ($t) => (int) $t->es_contrato === 1);
+            if ($tipoContrato) {
+                $doc = $this->docDeTipo($docs, (int) $tipoContrato->id, (string) $tipoContrato->clave, (string) $tipoContrato->nombre);
+                if ($doc && ! empty($doc->vigencia)) {
+                    $contratoFin = (string) $doc->vigencia;
+                }
+            }
+        }
         $contratoEstado = $this->estadoContrato($contratoFin);
 
         // sin_contrato solo bloquea si hay tipo contrato obligatorio
@@ -107,9 +121,28 @@ class ProveedorDocumentacionService
      */
     public function mapaEstados(array $proveedorIds): array
     {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $proveedorIds))));
+        if ($ids === []) {
+            return [];
+        }
+
+        $tipos = $this->tiposActivos();
+        $docsPorProv = DB::table('tblproveedor_documentos')
+            ->whereIn('proveedor_id', $ids)
+            ->get()
+            ->groupBy(fn ($doc) => (int) $doc->proveedor_id);
+        $fichas = DB::table('tblprovedores')
+            ->whereIn('id', $ids)
+            ->get(['id', 'contrato_fin', 'contrato_archivo'])
+            ->keyBy(fn ($ficha) => (int) $ficha->id);
+
         $out = [];
-        foreach ($proveedorIds as $id) {
-            $out[(int) $id] = $this->estado((int) $id);
+        foreach ($ids as $id) {
+            $out[$id] = $this->evaluarEstado(
+                $tipos,
+                $docsPorProv->get($id, collect()),
+                $fichas->get($id)
+            );
         }
 
         return $out;

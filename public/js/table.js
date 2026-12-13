@@ -208,7 +208,7 @@ $(document).ready( function () {
       responsive: true,
       scrollX:false,
       select: false,
-      order: [[0, 'desc']],
+      order: [[5, 'desc']],
       layout: {
               topStart: {
                   buttons: [ 

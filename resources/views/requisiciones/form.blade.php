@@ -15,6 +15,8 @@
         font-weight: 700;
         color: #4b5563;
         margin-bottom: .2rem;
+        line-height: 1.2;
+        white-space: nowrap;
     }
     .req-prod-ac {
         position: relative;
@@ -46,6 +48,19 @@
         font-size: .72rem;
         color: #6b7280;
         margin-top: .2rem;
+        line-height: 1.2;
+    }
+    .partida-row .form-control,
+    .partida-row .partida-del {
+        height: 38px;
+        min-height: 38px;
+    }
+    .partida-row .partida-del {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding-top: 0;
+        padding-bottom: 0;
     }
 </style>
 
@@ -250,7 +265,6 @@
                            required placeholder="Buscar por SKU o nombre…" autocomplete="off">
                     <div class="list-group position-absolute w-100 req-prod-sugerencias d-none" data-sugerencias></div>
                 </div>
-                <div class="req-prod-hint">Mín. 2 caracteres · Enter selecciona la primera coincidencia</div>
             </div>
             <div class="col-md-2">
                 <label class="form-label">Unidad <span class="text-danger">*</span></label>
@@ -267,10 +281,17 @@
                 <input type="date" name="partidas[__I__][fecha_requerida]" class="form-control" data-f="fecha_requerida">
             </div>
             <div class="col-md-1">
-                <button type="button" class="btn btn-danger w-100" data-del title="Quitar">
+                <button type="button" class="btn btn-danger w-100 partida-del" data-del title="Quitar">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-4">
+                <div class="req-prod-hint">Mín. 2 caracteres · Enter selecciona la primera coincidencia</div>
+            </div>
+        </div>
+        <div class="row g-2 mt-1">
             <div class="col-md-6">
                 <label class="form-label">Especificaciones</label>
                 <input type="text" name="partidas[__I__][especificaciones]" class="form-control" data-f="especificaciones">

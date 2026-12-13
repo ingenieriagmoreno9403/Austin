@@ -476,7 +476,8 @@ class ExternoPoroveedorController extends Controller
                 ->where('licitacion_id', $licitacion_id)
                 ->where('proveedor_id', $proveedor_id)
                 ->first();
-            $condicionesAceptadas = (bool) ($relProv->condiciones_aceptadas ?? false);
+            $proveedorNombre = DB::table('tblprovedores')->where('id', $proveedor_id)->value('nombre');
+            $condicionesAceptadas = (int) ($relProv->condiciones_aceptadas ?? 0) === 1;
             $condicionesAceptadasAt = $relProv->condiciones_aceptadas_at ?? null;
             $condicionesRechazadas = (bool) ($relProv->condiciones_rechazadas ?? false);
             $condicionesRechazoMotivo = $relProv->condiciones_rechazo_motivo ?? null;
@@ -503,6 +504,7 @@ class ExternoPoroveedorController extends Controller
                 'totalCotizadoProveedor',
                 'condicionesTexto',
                 'contextoRequisicion',
+                'proveedorNombre',
                 'condicionesAceptadas',
                 'condicionesAceptadasAt',
                 'condicionesRechazadas',
@@ -884,7 +886,8 @@ class ExternoPoroveedorController extends Controller
             return back()->with('warningBD', 'Esta licitación no tiene reglas definidas.');
         }
 
-        DB::table('tbllicitacion_proveedor')
+        $nombre = DB::table('tblprovedores')->where('id', $proveedorId)->value('nombre');
+        $actualizados = DB::table('tbllicitacion_proveedor')
             ->where('licitacion_id', $id)
             ->where('proveedor_id', $proveedorId)
             ->update([
@@ -896,7 +899,11 @@ class ExternoPoroveedorController extends Controller
                 'updated_at' => now(),
             ]);
 
-        return back()->with('success', 'Reglas aceptadas. Ya puedes capturar y guardar tus precios.');
+        if ($actualizados !== 1) {
+            return back()->with('warningBD', 'No se pudo registrar la aceptación solo para este proveedor.');
+        }
+
+        return back()->with('success', 'Reglas aceptadas para '.($nombre ?: 'este proveedor').'. Ya puedes capturar y guardar sus precios.');
     }
 
     public function rechazarCondiciones(Request $request, $id, $id_prov)

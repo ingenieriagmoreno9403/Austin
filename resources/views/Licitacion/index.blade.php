@@ -79,6 +79,17 @@
         .licitacion-filters form {
             gap: 0.35rem 0.65rem;
         }
+        .licitacion-vistas {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding-right: 0.65rem;
+            margin-right: 0.15rem;
+            border-right: 1px solid var(--table-border, #e5e7eb);
+        }
+        .licitacion-vistas .btn-sm {
+            min-height: 28px;
+        }
         .licitacion-filters .filter-field {
             display: flex;
             align-items: center;
@@ -186,6 +197,226 @@
             min-height: 72px;
         }
 
+        #modalCostos .modal-content {
+            border: 1px solid var(--table-border, #e5e7eb);
+            border-radius: 16px;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+            overflow: hidden;
+        }
+        #modalCostos .modal-header {
+            border-bottom: 1px solid #eef2f7;
+            padding: 1rem 1.25rem;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        }
+        #modalCostos .modal-title {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.05rem;
+            font-weight: 750;
+            color: #0f172a;
+        }
+        #modalCostos .modal-title-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #ecfdf5;
+            color: #059669;
+            font-size: 0.95rem;
+            flex: 0 0 auto;
+        }
+        #modalCostos .modal-subtitle {
+            margin: 0.15rem 0 0;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: #64748b;
+        }
+        #modalCostos .modal-body {
+            padding: 1.15rem 1.25rem 1.25rem;
+            background: #fff;
+        }
+        .costos-kpis {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.65rem;
+            margin-bottom: 1.15rem;
+        }
+        .costos-kpi {
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 0.7rem 0.85rem;
+        }
+        .costos-kpi__label {
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+        .costos-kpi__value {
+            display: block;
+            margin-top: 0.15rem;
+            font-size: 1.05rem;
+            font-weight: 750;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+        }
+        .costos-sec {
+            margin: 0 0 0.65rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+        .costos-resumen {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .costos-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 0.9rem 1rem 0.85rem;
+            background: #fff;
+        }
+        .costos-card.is-best {
+            border-color: #86efac;
+            background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 72%);
+        }
+        .costos-card.is-empty {
+            background: #f8fafc;
+        }
+        .costos-card__top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        .costos-card__name {
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.25;
+        }
+        .costos-card__badge {
+            flex: 0 0 auto;
+            font-size: 0.68rem;
+            font-weight: 700;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 999px;
+            padding: 0.15rem 0.5rem;
+            white-space: nowrap;
+        }
+        .costos-card__badge--muted {
+            background: #e2e8f0;
+            color: #475569;
+        }
+        .costos-card__amount {
+            margin-top: 0.45rem;
+            font-size: 1.35rem;
+            font-weight: 750;
+            color: #0f172a;
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.1;
+        }
+        .costos-card.is-empty .costos-card__amount { color: #94a3b8; }
+        .costos-card__meta {
+            margin-top: 0.2rem;
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+        .costos-card__bar {
+            height: 6px;
+            margin-top: 0.75rem;
+            border-radius: 99px;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+        .costos-card__bar span {
+            display: block;
+            height: 100%;
+            border-radius: 99px;
+            background: #334155;
+        }
+        .costos-card.is-best .costos-card__bar span { background: #059669; }
+        .costos-detalle__head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.65rem;
+        }
+        .costos-detalle__head .costos-sec { margin-bottom: 0.1rem; }
+        .costos-detalle__note {
+            margin: 0;
+            font-size: 0.78rem;
+            color: #94a3b8;
+        }
+        .costos-table-wrap {
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            overflow: auto;
+        }
+        .costos-table {
+            width: 100%;
+            margin: 0;
+            border-collapse: collapse;
+        }
+        .costos-table th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 0.65rem 0.85rem;
+            border-bottom: 1px solid #e5e7eb;
+            white-space: nowrap;
+        }
+        .costos-table td {
+            padding: 0.72rem 0.85rem;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.88rem;
+            color: #0f172a;
+            vertical-align: middle;
+        }
+        .costos-table tbody tr:last-child td { border-bottom: 0; }
+        .costos-table td.is-money {
+            text-align: right;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .costos-table tr.is-best td { background: #f0fdf4; }
+        .costos-table tr.is-zero td.is-money { color: #94a3b8; font-weight: 600; }
+        .costos-dash { color: #cbd5e1; }
+        .costos-vacio {
+            text-align: center;
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px dashed #e5e7eb;
+            border-radius: 14px;
+            padding: 2rem 1rem;
+        }
+        .costos-vacio i {
+            display: block;
+            font-size: 1.4rem;
+            color: #94a3b8;
+            margin-bottom: 0.45rem;
+        }
+        @media (max-width: 640px) {
+            .costos-kpis { grid-template-columns: 1fr; }
+            .costos-detalle__head { align-items: stretch; flex-direction: column; }
+        }
+
         .licitacion-acciones {
             white-space: nowrap;
         }
@@ -206,6 +437,79 @@
             border-radius: 0.55rem;
             font-size: 0.85rem;
         }
+        .btn-prov-info {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            height: 1.7rem;
+            padding: 0 0.5rem;
+            border-radius: 0.45rem;
+            border: 1px solid #e5e7eb !important;
+            background: #f3f4f6 !important;
+            color: #374151 !important;
+            font-size: 0.72rem;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
+        }
+        .btn-prov-info:hover,
+        .btn-prov-info:focus {
+            background: #e5e7eb !important;
+            color: #111827 !important;
+            border-color: #d1d5db !important;
+        }
+        .prov-tl {
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 0.9rem 1rem 0.85rem;
+            margin-bottom: 0.75rem;
+        }
+        .prov-tl:last-child { margin-bottom: 0; }
+        .prov-tl__name {
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0.75rem;
+        }
+        .prov-tl__list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .prov-tl__list li {
+            position: relative;
+            display: flex;
+            gap: 0.75rem;
+            padding-bottom: 1rem;
+        }
+        .prov-tl__list li:last-child { padding-bottom: 0; }
+        .prov-tl__list li:not(:last-child)::before {
+            content: "";
+            position: absolute;
+            left: 7px;
+            top: 18px;
+            bottom: 0;
+            width: 2px;
+            background: #e5e7eb;
+        }
+        .prov-tl__list li.is-done:not(:last-child)::before { background: #a7f3d0; }
+        .prov-tl__list li.is-bad:not(:last-child)::before { background: #fecaca; }
+        .prov-tl__dot {
+            width: 16px;
+            height: 16px;
+            flex: 0 0 16px;
+            margin-top: 1px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 0 2px #d1d5db;
+            z-index: 1;
+        }
+        .prov-tl__list li.is-done .prov-tl__dot { background: #059669; box-shadow: 0 0 0 2px #a7f3d0; }
+        .prov-tl__list li.is-bad .prov-tl__dot { background: #dc2626; box-shadow: 0 0 0 2px #fecaca; }
+        .prov-tl__title { font-size: 0.88rem; font-weight: 700; color: #0f172a; line-height: 1.2; }
+        .prov-tl__when { font-size: 0.78rem; color: #64748b; margin-top: 0.1rem; }
+        .prov-tl__note { font-size: 0.78rem; color: #047857; margin-top: 0.15rem; }
+        .prov-tl__list li.is-bad .prov-tl__note { color: #b91c1c; }
+        .prov-tl__list li.is-wait .prov-tl__title { color: #64748b; }
     </style>
 
     <!-- pantalla principal -->
@@ -229,14 +533,6 @@
                         </div>
                     </div>
                     <div class="header-actions d-flex flex-wrap align-items-center gap-2">
-                        <a href="{{ route('licitaciones.index', ['vista' => 'activas']) }}"
-                           class="btn {{ ($vista ?? 'activas') === 'activas' ? 'btn-baseColor' : 'btn-baseColor-light' }}">
-                            <i class="fa-solid fa-folder-open"></i> En curso
-                        </a>
-                        <a href="{{ route('licitaciones.index', ['vista' => 'historial']) }}"
-                           class="btn {{ ($vista ?? 'activas') === 'historial' ? 'btn-baseColor' : 'btn-baseColor-light' }}">
-                            <i class="fa-solid fa-clock-rotate-left"></i> Historial
-                        </a>
                         <a href="{{ route('licitaciones.parametros.index') }}" class="btn btn-outline-secondary">
                             <i class="fa-solid fa-sliders"></i> Parámetros
                         </a>
@@ -369,6 +665,16 @@
                 <div class="table-responsive">
                     <div class="filters licitacion-filters">
                         <form id="filtroLicitaciones" class="d-flex flex-wrap align-items-center">
+                            <div class="licitacion-vistas">
+                                <a href="{{ route('licitaciones.index', ['vista' => 'activas']) }}"
+                                   class="btn btn-sm {{ ($vista ?? 'activas') === 'activas' ? 'btn-baseColor' : 'btn-baseColor-light' }}">
+                                    <i class="fa-solid fa-folder-open"></i> En curso
+                                </a>
+                                <a href="{{ route('licitaciones.index', ['vista' => 'historial']) }}"
+                                   class="btn btn-sm {{ ($vista ?? 'activas') === 'historial' ? 'btn-baseColor' : 'btn-baseColor-light' }}">
+                                    <i class="fa-solid fa-clock-rotate-left"></i> Historial
+                                </a>
+                            </div>
                             <div class="filter-field">
                                 <label class="form-label" for="filtroEstado">Estado</label>
                                 <select class="form-select form-select-sm" id="filtroEstado" aria-label="Filtrar por estado">
@@ -435,6 +741,7 @@
                                 
                                 // Lógica de estados - Con prioridad para adjudicada o cerrada
                                 $estadoDb = isset($vis->estado) ? trim(strtolower((string) $vis->estado)) : '';
+                                $proveedores = (int) ($conteoProveedores[$vis->id] ?? 0);
 
                                 if ($estaAdjudicada) {
                                     $estadoTextoBase = $estadoDb === 'cerrada' ? 'Cerrada' : 'Adjudicada';
@@ -448,8 +755,7 @@
                                         $estadoTexto = $estadoTextoBase;
                                         $filterClass = 'adjudicadas';
                                     }
-                                } elseif ($estadoDb === 'borrador') {
-                                    // Recién creada (ej. desde requisición): aún no está en cotización
+                                } elseif (($estadoDb === 'borrador' || $estadoDb === '') && $proveedores === 0) {
                                     $estadoClase = 'bg-secondary text-white';
                                     $estadoTexto = 'Borrador';
                                     $filterClass = 'borradores';
@@ -467,8 +773,6 @@
                                     $filterClass = 'activas';
                                 }
                                 
-                                // Contar proveedores participantes
-                                $proveedores = (int) ($conteoProveedores[$vis->id] ?? 0);
                             @endphp
                             
                             <tr class="filter-row {{ $filterClass }}">
@@ -487,6 +791,7 @@
                                         </a>
                                         <button type="button" class="btn btn-success btn-sm js-ver-costos"
                                             data-id="{{ $vis->id }}"
+                                            data-folio="{{ $vis->folio }}"
                                             data-url="{{ route('licitaciones.costos', $vis->id) }}"
                                             title="Ver Costos por Proveedor">
                                             <i class="fa-solid fa-money-bill-wave"></i>
@@ -503,7 +808,7 @@
                                 <td class="text-center">
                                     <span class="badge {{ $estadoClase }}">{{ $estadoTexto }}</span>
                                 </td>
-                                <td class="text-center">{{ \Carbon\Carbon::parse($vis->fecha_creacion)->format('d/m/Y') }}</td>
+                                <td class="text-center" data-order="{{ $fechaCreacion->format('Y-m-d') }}">{{ $fechaCreacion->format('d/m/Y') }}</td>
                                 <td class="text-center">
                                     {{ \Carbon\Carbon::parse($vis->fecha_limite)->format('d/m/Y') }}
                                     @if ($diasRestantes >= 0 && $diasRestantes <= 3 && !$estaAdjudicada)
@@ -523,7 +828,16 @@
                                     @endif
                                 </td>
                                 <td class="text-center">
-                                    <span class="badge bg-secondary">{{ $proveedores }}</span>
+                                    <div class="d-inline-flex align-items-center gap-1">
+                                        <span class="badge bg-secondary">{{ $proveedores }}</span>
+                                        <button type="button"
+                                                class="btn btn-sm btn-prov-info"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalProvInfo{{ $vis->id }}"
+                                                title="Información por proveedor">
+                                            <i class="fa-solid fa-circle-info"></i> Información
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -534,11 +848,108 @@
         </div>
     </div>
 
+                @foreach ($varlista as $visModal)
+                    @php $filasProv = $infoProveedores[$visModal->id] ?? collect(); @endphp
+                    <div class="modal fade" id="modalProvInfo{{ $visModal->id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                            <div class="modal-content">
+                                <div class="modal-header border-0 pb-0">
+                                    <div>
+                                        <h5 class="modal-title mb-0">Proveedores</h5>
+                                        <div class="text-muted small">{{ $visModal->folio }} · {{ $visModal->nombre }}</div>
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                </div>
+                                <div class="modal-body">
+                                    @forelse ($filasProv as $provInfo)
+                                        <div class="prov-tl">
+                                            <div class="prov-tl__name">{{ $provInfo->nombre }}</div>
+                                            <ol class="prov-tl__list">
+                                                <li class="is-done">
+                                                    <span class="prov-tl__dot" aria-hidden="true"></span>
+                                                    <div>
+                                                        <div class="prov-tl__title">Invitado a la licitación</div>
+                                                        <div class="prov-tl__when">{{ $provInfo->invitacion_txt ?: 'Sin fecha de invitación' }}</div>
+                                                    </div>
+                                                </li>
+                                                @if($provInfo->rechazo)
+                                                    <li class="is-bad">
+                                                        <span class="prov-tl__dot" aria-hidden="true"></span>
+                                                        <div>
+                                                            <div class="prov-tl__title">No aceptó las reglas</div>
+                                                            @if($provInfo->motivo !== '')
+                                                                <div class="prov-tl__note">{{ $provInfo->motivo }}</div>
+                                                            @endif
+                                                        </div>
+                                                    </li>
+                                                @elseif($provInfo->acepto)
+                                                    <li class="is-done">
+                                                        <span class="prov-tl__dot" aria-hidden="true"></span>
+                                                        <div>
+                                                            <div class="prov-tl__title">Aceptó las reglas</div>
+                                                            @if($provInfo->acepto_txt)
+                                                                <div class="prov-tl__when">{{ $provInfo->acepto_txt }}</div>
+                                                            @endif
+                                                            @if($provInfo->tiempo_reglas)
+                                                                <div class="prov-tl__note">{{ $provInfo->tiempo_reglas }} después de la invitación</div>
+                                                            @endif
+                                                        </div>
+                                                    </li>
+                                                @else
+                                                    <li class="is-wait">
+                                                        <span class="prov-tl__dot" aria-hidden="true"></span>
+                                                        <div>
+                                                            <div class="prov-tl__title">Reglas sin respuesta</div>
+                                                            <div class="prov-tl__when">Todavía no acepta ni rechaza</div>
+                                                        </div>
+                                                    </li>
+                                                @endif
+                                                @if($provInfo->envio)
+                                                    <li class="is-done">
+                                                        <span class="prov-tl__dot" aria-hidden="true"></span>
+                                                        <div>
+                                                            <div class="prov-tl__title">Envió la propuesta</div>
+                                                            @if($provInfo->envio_txt)
+                                                                <div class="prov-tl__when">{{ $provInfo->envio_txt }}</div>
+                                                            @endif
+                                                            @if($provInfo->acepto && $provInfo->tiempo_propuesta)
+                                                                <div class="prov-tl__note">{{ $provInfo->tiempo_propuesta }} después de aceptar las reglas</div>
+                                                            @endif
+                                                        </div>
+                                                    </li>
+                                                @else
+                                                    <li class="is-wait">
+                                                        <span class="prov-tl__dot" aria-hidden="true"></span>
+                                                        <div>
+                                                            <div class="prov-tl__title">Propuesta sin enviar</div>
+                                                            <div class="prov-tl__when">Aún no manda su cotización</div>
+                                                        </div>
+                                                    </li>
+                                                @endif
+                                            </ol>
+                                        </div>
+                                    @empty
+                                        <div class="text-muted">Esta licitación no tiene proveedores invitados.</div>
+                                    @endforelse
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+
     <div class="modal fade" id="modalCostos" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
-                <div class="modal-header border-0">
-                    <h6 class="modal-title" id="modalCostosTitulo">Costos capturados</h6>
+                <div class="modal-header">
+                    <div class="modal-title" id="modalCostosTitulo">
+                        <span class="modal-title-icon" aria-hidden="true">
+                            <i class="fa-solid fa-money-bill-wave"></i>
+                        </span>
+                        <div>
+                            <div>Costos capturados</div>
+                            <p class="modal-subtitle" id="modalCostosSub">Licitación</p>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body" id="modalCostosCuerpo">Cargando...</div>
@@ -828,8 +1239,9 @@
             document.querySelectorAll('.js-ver-costos').forEach(function (boton) {
                 boton.addEventListener('click', function () {
                     var cuerpo = document.getElementById('modalCostosCuerpo');
-                    var titulo = document.getElementById('modalCostosTitulo');
-                    titulo.textContent = 'Costos capturados - Licitación #' + boton.getAttribute('data-id');
+                    var sub = document.getElementById('modalCostosSub');
+                    var folio = boton.getAttribute('data-folio');
+                    sub.textContent = 'Licitación #' + boton.getAttribute('data-id') + (folio ? ' · ' + folio : '');
                     cuerpo.textContent = 'Cargando...';
                     bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCostos')).show();
                     fetch(boton.getAttribute('data-url'), {

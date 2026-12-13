@@ -4772,6 +4772,11 @@ table.table thead th,
     padding: 0.35rem 0.65rem 0.85rem;
 }
 
+.prov-selector.is-busy {
+    opacity: 0.72;
+    pointer-events: none;
+}
+
 .prov-selector__item {
     display: flex;
     align-items: center;

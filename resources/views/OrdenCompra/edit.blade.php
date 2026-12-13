@@ -111,6 +111,7 @@
                                         'proyectosCompra' => $proyectosCompra ?? collect(),
                                         'selectedProyecto' => $OrdenCompra->proyecto_id ?? null,
                                         'colClass' => 'col-md-6',
+                                        'labelClass' => 'oc-general__label',
                                     ])
 
                                     <div class="col-md-4">

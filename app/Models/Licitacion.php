@@ -28,9 +28,10 @@ class Licitacion extends Model
 
     public $timestamps = false;
 
-    /** En curso / borrador (listado operativo). */
+    /** En curso / borrador (listado operativo). En base el valor abierto es publicada. */
     public const ESTADOS_ACTIVAS = [
         'borrador',
+        'publicada',
         'activa',
         'en_proceso',
         'cotizando',
@@ -51,6 +52,27 @@ class Licitacion extends Model
     public function proveedores()
     {
         return $this->belongsToMany(Proveedor::class, 'tbllicitacion_proveedor');
+    }
+
+    /**
+     * Borrador mientras no hay invitados. Con al menos un proveedor pasa a publicada.
+     * No toca adjudicada ni cerrada. Si se quitan todos y seguía publicada, vuelve a borrador.
+     */
+    public function sincronizarEstadoPorProveedores(): void
+    {
+        $estado = strtolower(trim((string) $this->estado));
+        if (in_array($estado, self::ESTADOS_HISTORIAL, true)) {
+            return;
+        }
+
+        $tiene = $this->proveedores()->exists();
+        if ($tiene && ($estado === '' || $estado === 'borrador')) {
+            $this->estado = 'publicada';
+            $this->save();
+        } elseif (! $tiene && $estado === 'publicada') {
+            $this->estado = 'borrador';
+            $this->save();
+        }
     }
 
     public function proveedor_adjudicado()

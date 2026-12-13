@@ -49,7 +49,7 @@ class LicitacionController extends Controller
 
             $vista = $request->get('vista', 'activas') === 'historial' ? 'historial' : 'activas';
 
-            $q = Licitacion::query()->orderByDesc('id');
+            $q = Licitacion::query()->orderByDesc('fecha_creacion')->orderByDesc('id');
             if ($vista === 'historial') {
                 $q->whereIn('estado', Licitacion::ESTADOS_HISTORIAL);
             } else {
@@ -73,7 +73,22 @@ class LicitacionController extends Controller
                     ->whereIn('licitacion_id', $ids)
                     ->groupBy('licitacion_id')
                     ->pluck('total', 'licitacion_id');
+
+                $idsConProveedor = $conteoProveedores
+                    ->filter(fn ($total) => (int) $total > 0)
+                    ->keys();
+                if ($idsConProveedor->isNotEmpty()) {
+                    Licitacion::query()
+                        ->whereIn('id', $idsConProveedor)
+                        ->where(function ($q) {
+                            $q->whereNull('estado')
+                                ->orWhere('estado', '')
+                                ->orWhereRaw('LOWER(estado) = ?', ['borrador']);
+                        })
+                        ->update(['estado' => 'publicada']);
+                }
             }
+            $infoProveedores = $this->resumenProveedoresLicitacion($ids);
             $solicitudes_pendientes =   $this->solicitudes_pendientes_licitaciones();
 
             $date = Carbon::now();
@@ -103,6 +118,7 @@ class LicitacionController extends Controller
                 'solicitudes_pendientes',
                 'conOrden',
                 'conteoProveedores',
+                'infoProveedores',
                 'tiposParam',
                 'vista',
                 'kpis'
@@ -111,6 +127,80 @@ class LicitacionController extends Controller
         {
           return back()->with("warningBD","no guardado correctamente");
         }
+    }
+
+    private function resumenProveedoresLicitacion($ids)
+    {
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        $tiempoEntre = function ($desde, $hasta): ?string {
+            if (! $desde || ! $hasta) {
+                return null;
+            }
+            $inicio = Carbon::parse($desde);
+            $fin = Carbon::parse($hasta);
+            if ($fin->lt($inicio)) {
+                return null;
+            }
+            $min = (int) $inicio->diffInMinutes($fin);
+            if ($min < 1) {
+                return 'menos de 1 min';
+            }
+            if ($min < 60) {
+                return $min.' min';
+            }
+            $horas = intdiv($min, 60);
+            $resto = $min % 60;
+            if ($horas < 48) {
+                return $resto > 0 ? $horas.' h '.$resto.' min' : $horas.' h';
+            }
+            $dias = intdiv($min, 1440);
+            $horasResto = intdiv($min % 1440, 60);
+
+            return $horasResto > 0 ? $dias.' días '.$horasResto.' h' : $dias.' días';
+        };
+
+        return DB::table('tbllicitacion_proveedor as lp')
+            ->join('tblprovedores as p', 'p.id', '=', 'lp.proveedor_id')
+            ->whereIn('lp.licitacion_id', $ids)
+            ->orderBy('p.nombre')
+            ->get([
+                'lp.licitacion_id',
+                'p.nombre',
+                'lp.estado_provext',
+                'lp.condiciones_aceptadas',
+                'lp.condiciones_aceptadas_at',
+                'lp.condiciones_rechazadas',
+                'lp.condiciones_rechazo_motivo',
+                'lp.created_at',
+                'lp.updated_at',
+            ])
+            ->groupBy('licitacion_id')
+            ->map(function ($grupo) use ($tiempoEntre) {
+                return $grupo->map(function ($row) use ($tiempoEntre) {
+                    $acepto = (int) $row->condiciones_aceptadas === 1;
+                    $rechazo = (int) $row->condiciones_rechazadas === 1;
+                    $envio = trim((string) $row->estado_provext) === 'Enviada';
+                    $aceptoAt = $acepto ? $row->condiciones_aceptadas_at : null;
+                    $envioAt = $envio ? $row->updated_at : null;
+                    $inicio = $row->created_at;
+
+                    return (object) [
+                        'nombre' => $row->nombre,
+                        'invitacion_txt' => $row->created_at ? Carbon::parse($row->created_at)->format('d/m/Y H:i') : null,
+                        'acepto' => $acepto,
+                        'rechazo' => $rechazo,
+                        'motivo' => $rechazo ? trim((string) $row->condiciones_rechazo_motivo) : '',
+                        'acepto_txt' => $aceptoAt ? Carbon::parse($aceptoAt)->format('d/m/Y H:i') : null,
+                        'envio' => $envio,
+                        'envio_txt' => $envioAt ? Carbon::parse($envioAt)->format('d/m/Y H:i') : null,
+                        'tiempo_reglas' => $tiempoEntre($inicio, $aceptoAt),
+                        'tiempo_propuesta' => ($aceptoAt && $envioAt) ? $tiempoEntre($aceptoAt, $envioAt) : $tiempoEntre($inicio, $envioAt),
+                    ];
+                });
+            });
     }
 
     public function costos($id)
@@ -193,6 +283,7 @@ class LicitacionController extends Controller
 
             if ($request->exists('proveedores')) {
                 $Licitacion->proveedores()->sync($idsValidos);
+                $Licitacion->sincronizarEstadoPorProveedores();
             }
 
             if (! empty($payload['tipo_param_id'])) {
@@ -292,8 +383,8 @@ class LicitacionController extends Controller
         $yaExiste = Licitacion::query()->where('requisicion_id', $req->id)->first();
         if ($yaExiste) {
             return redirect()
-                ->route('licitaciones.editar', $yaExiste->id)
-                ->with('warning', 'Ya existe la licitación '.$yaExiste->folio.' para esta requisición.');
+                ->route('requisiciones.index')
+                ->with('success_msg_large', 'La licitación '.$yaExiste->folio.' ya estaba generada.');
         }
 
         $tipoId = (int) ($request->input('tipo_param_id')
@@ -351,8 +442,8 @@ class LicitacionController extends Controller
             });
 
             return redirect()
-                ->route('licitaciones.editar', $lic->id)
-                ->with('success', 'Licitación creada desde requisición '.$req->folio.'. Invita proveedores y continúa el proceso.');
+                ->route('requisiciones.index')
+                ->with('success_msg_large', 'Licitación '.$lic->folio.' generada correctamente.');
         } catch (\Throwable $e) {
             return back()->with('warningBD', 'No se pudo crear la licitación: '.$e->getMessage());
         }
@@ -669,7 +760,16 @@ class LicitacionController extends Controller
                 $Licitacion->update(['estado' => 'adjudicada']);
             }
 
+            $folio = trim((string) $request->input('folio', ''));
+            if ($folio === '' || mb_strlen($folio) > 50) {
+                return back()->withInput()->with('warningBD', 'El folio es obligatorio y no puede pasar de 50 caracteres.');
+            }
+            if (Licitacion::query()->where('folio', $folio)->where('id', '!=', $Licitacion->id)->exists()) {
+                return back()->withInput()->with('warningBD', 'Ese folio ya lo usa otra licitación.');
+            }
+
             $updateData = $request->except(['_token', '_method', 'detalle_json']);
+            $updateData['folio'] = $folio;
             $updateData['proyecto_id'] = app(\App\Services\ComprasProyectoService::class)
                 ->resolverProyectoId($request->input('proyecto_id'));
             $Licitacion->update($updateData);
@@ -1034,8 +1134,16 @@ class LicitacionController extends Controller
                 }
             }
 
-            // Cambiar el estado de la licitación a adjudicada
-            $licitacion->update(['estado' => 'adjudicada']);
+            $proveedoresUnicos = DB::table('tbllicitacion_adjudicaciones')
+                ->where('licitacion_id', $id)
+                ->distinct()
+                ->pluck('proveedor_id');
+
+            // Un solo proveedor también queda en el encabezado. Si la partida se reparte, el dato vive en las adjudicaciones.
+            $licitacion->update([
+                'estado' => 'adjudicada',
+                'proveedor_adjudicado_id' => $proveedoresUnicos->count() === 1 ? $proveedoresUnicos->first() : null,
+            ]);
 
             DB::commit();
 

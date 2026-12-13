@@ -62,6 +62,32 @@ class  OrdCompraController extends Controller
             })
             ->get();
 
+            $idsLicitacion = $licitacionesDisponibles->pluck('id')->filter()->all();
+            $nombresPorAdjudicacion = collect();
+            if ($idsLicitacion !== []) {
+                $nombresPorAdjudicacion = DB::table('tbllicitacion_adjudicaciones as a')
+                    ->join('tblprovedores as p', 'p.id', '=', 'a.proveedor_id')
+                    ->whereIn('a.licitacion_id', $idsLicitacion)
+                    ->select('a.licitacion_id', 'p.nombre')
+                    ->distinct()
+                    ->get()
+                    ->groupBy('licitacion_id')
+                    ->map(fn ($filas) => $filas->pluck('nombre')->unique()->filter()->values()->implode(', '));
+            }
+
+            $idsProveedorEnc = $licitacionesDisponibles->pluck('proveedor_adjudicado_id')->filter()->unique()->all();
+            $nombresEncabezado = $idsProveedorEnc === []
+                ? collect()
+                : DB::table('tblprovedores')->whereIn('id', $idsProveedorEnc)->pluck('nombre', 'id');
+
+            foreach ($licitacionesDisponibles as $licitacionDisp) {
+                $desdePartidas = $nombresPorAdjudicacion[$licitacionDisp->id] ?? '';
+                $desdeEncabezado = $nombresEncabezado[$licitacionDisp->proveedor_adjudicado_id] ?? '';
+                $licitacionDisp->proveedor_label = $desdePartidas !== ''
+                    ? $desdePartidas
+                    : ($desdeEncabezado !== '' ? $desdeEncabezado : 'Sin proveedor');
+            }
+
             $permiso1 =   $this->forpermisos("acargo_ordenesCompra");
             $permiso2 =   $this->forpermisos("revision_ordenesCompra");
 

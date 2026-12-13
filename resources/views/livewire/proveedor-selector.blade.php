@@ -1,4 +1,4 @@
-<div class="prov-selector">
+<div class="prov-selector" wire:loading.class="is-busy" wire:target="agregar,quitar">
     <div class="prov-selector__panel">
         <div class="prov-selector__panel-head">
             <h6 class="prov-selector__panel-title">
@@ -31,7 +31,7 @@
                         $motivoDocs .= ': '.implode(', ', $docEst['faltantes']);
                     }
                 @endphp
-                <div class="prov-selector__item {{ $puedeInvitar ? '' : 'prov-selector__item--bloqueado' }}">
+                <div class="prov-selector__item {{ $puedeInvitar ? '' : 'prov-selector__item--bloqueado' }}" wire:key="disp-{{ $proveedor->id }}">
                     <div class="prov-selector__item-body">
                         <p class="prov-selector__item-name" title="{{ $proveedor->nombre }}">
                             {{ $proveedor->nombre }}
@@ -57,6 +57,8 @@
                         <div class="prov-selector__item-actions">
                             @if($puedeInvitar)
                                 <button type="button" wire:click="agregar({{ $proveedor->id }})"
+                                        wire:loading.attr="disabled"
+                                        wire:target="agregar"
                                         class="btn btn-success btn-sm"
                                         title="Agregar">
                                     <i class="fa-solid fa-plus"></i>
@@ -109,7 +111,7 @@
                         $docEstSel = $docEstados[(int) $proveedor->id] ?? null;
                         $docsOk = (bool) ($docEstSel['puede_invitar'] ?? false);
                     @endphp
-                    <div class="prov-selector__item {{ $precio ? 'prov-selector__item--con-precios' : '' }} {{ $docsOk ? '' : 'prov-selector__item--bloqueado' }}">
+                    <div class="prov-selector__item {{ $precio ? 'prov-selector__item--con-precios' : '' }} {{ $docsOk ? '' : 'prov-selector__item--bloqueado' }}" wire:key="sel-{{ $proveedor->id }}">
                         <div class="prov-selector__item-body">
                             <p class="prov-selector__item-name" title="{{ $proveedor->nombre }}">
                                 <i class="fa-regular fa-circle-check text-success me-1"></i>{{ $proveedor->nombre }}

@@ -23,34 +23,24 @@
         </script>
     @endif
 
-    <div class="row justify-content-start pb-3">
-
-        <div class="col-md-8 col-12 mb-3 pt-1">
-            <div class="border-4 border-start border-warning p-3 fs-8 shadow rounded-2 text-start">
-                <i class="fa-solid fa-info-circle text-orange fs-7"></i> &nbsp;
-                @if(!empty($parametrosEval))
-                    Captura costos por producto y los <strong>parámetros de esta licitación</strong>
+    <div class="cot-block">
+            @if(!empty($parametrosEval))
+                <p class="cot-lead">
+                    Captura costos por producto y los parámetros de esta licitación
                     @if(!empty($tipoParamNombre)) ({{ $tipoParamNombre }}) @endif.
                     El precio del ranking se toma del total de costos.
-                @else
-                    Introduce el precio y marca para cada producto. Recuerda guardar tus cambios periódicamente.
-                @endif
-            </div>
-        </div>
-
-        <div class="col-md-12 col-12 form-outline text-start">
-            @if(!empty($parametrosEval))
-                {{-- Reemplaza margen/fletes por los parámetros de la licitación --}}
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                    <div class="fw-bold" style="font-size:.95em">
-                        Parámetros de la licitación
-                        @if(!empty($tipoParamNombre))
-                            <span class="badge bg-secondary">{{ $tipoParamNombre }}</span>
-                        @endif
+                </p>
+                <div class="cot-params">
+                    <div class="cot-params__head">
+                        <h4 class="cot-params__title">
+                            Parámetros de la licitación
+                            @if(!empty($tipoParamNombre))
+                                <span class="cot-params__tipo">{{ $tipoParamNombre }}</span>
+                            @endif
+                        </h4>
+                        <span class="cot-params__hint">Misma ponderación que Comparar / ranking</span>
                     </div>
-                    <span class="text-muted small">Misma ponderación que Comparar / ranking</span>
-                </div>
-                <div class="row g-2 align-items-end mb-3">
+                    <div class="cot-params__grid">
                     @foreach($parametrosEval as $param)
                         @php
                             $pid = (int) ($param['id'] ?? 0);
@@ -61,26 +51,28 @@
                             $sentidoLabel = (($param['sentido'] ?? '') === 'menor_mejor') ? 'Menor mejor' : 'Mayor mejor';
                             $peso = rtrim(rtrim(number_format((float)($param['peso_pct'] ?? 0), 2), '0'), '.');
                         @endphp
-                        <div class="col-6 col-md-3">
-                            <label class="form-label fw-bold mb-1" style="font-size: 0.9em;">
-                                {{ $param['nombre'] ?? 'Parámetro' }}
-                                <span class="badge bg-light text-dark border">{{ $peso }}%</span>
-                            </label>
-                            <div class="form-text mb-1" style="font-size:.7rem">
+                        <label class="cot-param">
+                            <span class="cot-param__top">
+                                <span class="cot-param__name">{{ $param['nombre'] ?? 'Parámetro' }}</span>
+                                <span class="cot-param__peso">{{ $peso }}%</span>
+                            </span>
+                            <span class="cot-param__meta">
                                 {{ $param['tipo_dato'] ?? '' }} · {{ $sentidoLabel }}
                                 @if($esPrecio) · desde costos @endif
-                            </div>
+                            </span>
                             <input type="number"
                                    step="0.0001"
-                                   class="form-control {{ $esPrecio || !empty($sololectura) ? 'bg-light' : '' }}"
+                                   class="form-control"
                                    name="param_scores[{{ $pid }}]"
                                    value="{{ $valorActual !== '' && $valorActual !== null ? $valorActual : '' }}"
                                    placeholder="{{ $esPrecio ? 'Al guardar' : 'Valor' }}"
                                    @if($esPrecio || !empty($sololectura)) readonly @endif>
-                        </div>
+                        </label>
                     @endforeach
+                    </div>
                 </div>
             @else
+                <p class="cot-lead">Introduce el precio y la marca de cada producto. Guarda los cambios cuando termines.</p>
                 <div class="row g-2 align-items-end mb-3">
                     <div class="col">
                         <label for="margenGlobal" class="form-label fw-bold" style="font-size: 0.95em;">Margen General (%)</label>
@@ -141,11 +133,11 @@
                     </div>
                 </div>
             @endif
-        </div>
     </div>
 
     @php $modoParamsLic = !empty($parametrosEval); @endphp
-    <table class="table table-striped table-hover">
+    <div class="cot-table-wrap">
+    <table class="cot-table">
         <thead>
             <tr>
                 <th class="text-truncate">Producto</th>
@@ -169,8 +161,8 @@
                     <td style="position: relative;">
                         <input type="hidden" wire:model="filas.{{ $i }}.producto_id" />
 
-                        <input type="text" style="max-width: 200px!important"
-                               class="inputInv text-truncate"
+                        <input type="text"
+                               class="inputInv"
                                placeholder="Buscar producto..."
                                wire:model="filas.{{ $i }}.nombre"
                                autocomplete="off"
@@ -230,7 +222,7 @@
                         </td>
                     @endif
 
-                    <td class="table-success">
+                    <td class="cot-total">
                         <input type="text"
                                class="inputInv formato-numero-readonly"
                                data-index="{{ $i }}"
@@ -245,6 +237,7 @@
             @endforeach
         </tbody>
     </table>
+    </div>
 </div>
 
 <script>

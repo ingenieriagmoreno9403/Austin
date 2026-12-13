@@ -1,37 +1,218 @@
 @extends('layouts.app')
 @section('content')
 <link href="{{ asset('css/vistas.css') }}" rel="stylesheet">
+<style>
+    .docs-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-top: 0.4rem;
+    }
+    .docs-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        border-radius: 999px;
+        padding: 0.18rem 0.55rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+    .docs-pill--ok { background: #dcfce7; color: #166534; }
+    .docs-pill--warn { background: #fef3c7; color: #92400e; }
+    .docs-pill--bad { background: #fee2e2; color: #991b1b; }
+    .docs-pill--muted { background: #f1f5f9; color: #475569; }
+    .docs-pill--dark { background: #0f172a; color: #fff; }
+    .docs-pill--yes { background: #e2e8f0; color: #0f172a; }
+    .docs-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        background: #f0f9ff;
+        border: 1px solid #e0f2fe;
+        color: #0c4a6e;
+        border-radius: 14px;
+        padding: 0.75rem 0.95rem;
+        font-size: 0.84rem;
+        margin-bottom: 1rem;
+    }
+    .docs-note i { margin-top: 0.15rem; color: #0284c7; }
+    .docs-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+    .docs-card__body { padding: 0.35rem 0.35rem 0.85rem; }
+    .docs-table { width: 100%; margin: 0; border-collapse: collapse; }
+    .docs-table th {
+        background: #f8fafc;
+        color: #64748b;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 0.75rem 0.7rem;
+        border-bottom: 1px solid #e5e7eb;
+        white-space: nowrap;
+    }
+    .docs-table td {
+        padding: 0.7rem;
+        border-bottom: 1px solid #f1f5f9;
+        vertical-align: middle;
+        font-size: 0.88rem;
+        color: #0f172a;
+    }
+    .docs-table tbody tr:last-child td { border-bottom: 0; }
+    .docs-table tbody tr.is-missing { background: #fff7f7; }
+    .docs-name { font-weight: 700; }
+    .docs-table .form-control {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        min-height: 34px;
+        font-size: 0.8rem;
+        background: #fff;
+    }
+    .docs-ver {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        color: #0369a1;
+        font-weight: 700;
+        font-size: 0.82rem;
+        text-decoration: none;
+    }
+    .docs-ver:hover { color: #0c4a6e; }
+    .docs-dash { color: #cbd5e1; }
+    .docs-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        padding: 0.85rem 0.7rem 0.2rem;
+    }
+    .docs-foot small { color: #64748b; }
+    .docs-page .compras-kpi__value.is-date {
+        font-size: 1.05rem;
+        letter-spacing: 0;
+    }
+    @media (max-width: 768px) {
+        .docs-foot { align-items: stretch; }
+    }
+</style>
 
-<div class="container-fluid format_page">
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-        <div>
-            <h2 class="mb-1 text-marino fw-bold">Mis documentos</h2>
-            <p class="text-muted mb-1">{{ $proveedor->nombre ?? '' }}</p>
-            <span class="badge {{ $estado['clase'] }}">{{ $estado['etiqueta'] }}</span>
-            @if(!empty($estado['contrato_fin']))
-                <span class="badge bg-secondary ms-1">
-                    Contrato vence: {{ \Carbon\Carbon::parse($estado['contrato_fin'])->format('d/m/Y') }}
-                </span>
-            @endif
+@php
+    $totalDocs = $matriz->count();
+    $cargados = $matriz->where('cargado', true)->count();
+    $faltan = $matriz->filter(fn ($row) => $row->obligatorio && ! $row->cargado)->count();
+    $pillClase = 'docs-pill--bad';
+    if (! empty($estado['completo'])) {
+        $pillClase = 'docs-pill--ok';
+    } elseif (str_contains((string) ($estado['clase'] ?? ''), 'warning')) {
+        $pillClase = 'docs-pill--warn';
+    }
+    $contratoClase = 'docs-pill--muted';
+    if (($estado['contrato_estado'] ?? '') === 'ok') {
+        $contratoClase = 'docs-pill--ok';
+    } elseif (($estado['contrato_estado'] ?? '') === 'por_vencer') {
+        $contratoClase = 'docs-pill--warn';
+    } elseif (in_array($estado['contrato_estado'] ?? '', ['vencido', 'sin_contrato'], true)) {
+        $contratoClase = 'docs-pill--bad';
+    }
+@endphp
+
+<div class="container-fluid format_page docs-page">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center header flex-wrap gap-2">
+                <div class="d-flex align-items-center">
+                    <div class="header-icon me-3">
+                        <i class="fa-solid fa-file-lines"></i>
+                    </div>
+                    <div>
+                        <h2 class="mb-0 text-marino fw-bold">Mis documentos</h2>
+                        <p class="text-muted mb-0">{{ $proveedor->nombre ?? 'Carga la documentación de tu empresa.' }}</p>
+                        <div class="docs-pills">
+                            <span class="docs-pill {{ $pillClase }}">{{ $estado['etiqueta'] }}</span>
+                            @if(!empty($estado['contrato_fin']))
+                                <span class="docs-pill {{ $contratoClase }}">
+                                    Contrato vence: {{ \Carbon\Carbon::parse($estado['contrato_fin'])->format('d/m/Y') }}
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+                <div class="header-actions d-flex align-items-center gap-2">
+                    <a href="{{ route('ext_licitaciones') }}" class="btn btn-outline-secondary">
+                        <i class="fa-solid fa-scale-balanced"></i> Mis licitaciones
+                    </a>
+                </div>
+            </div>
         </div>
-        <a href="{{ route('ext_licitaciones') }}" class="btn btn-outline-secondary btn-sm">Mis licitaciones</a>
     </div>
 
     @if(session('success')) <div class="alert alert-success py-2">{{ session('success') }}</div> @endif
     @if(session('warningBD')) <div class="alert alert-warning py-2">{{ session('warningBD') }}</div> @endif
 
-    <div class="alert alert-info py-2 small">
-        Debes tener la documentación obligatoria y el contrato vigente para poder ser invitado a licitaciones.
-        La vigencia del <strong>Contrato</strong> la define Compras al editar el proveedor.
+    <div class="row g-3 compras-kpi-row">
+        <div class="col-6 col-md-3">
+            <div class="compras-kpi compras-kpi--info">
+                <div class="compras-kpi__body">
+                    <span class="compras-kpi__label">Documentos</span>
+                    <span class="compras-kpi__value">{{ $totalDocs }}</span>
+                </div>
+                <div class="compras-kpi__icon" aria-hidden="true"><i class="fa-solid fa-folder-open"></i></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="compras-kpi compras-kpi--success">
+                <div class="compras-kpi__body">
+                    <span class="compras-kpi__label">Cargados</span>
+                    <span class="compras-kpi__value">{{ $cargados }}</span>
+                </div>
+                <div class="compras-kpi__icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="compras-kpi {{ $faltan > 0 ? 'compras-kpi--danger' : 'compras-kpi--success' }}">
+                <div class="compras-kpi__body">
+                    <span class="compras-kpi__label">Obligatorios faltantes</span>
+                    <span class="compras-kpi__value">{{ $faltan }}</span>
+                </div>
+                <div class="compras-kpi__icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="compras-kpi {{ $contratoClase === 'docs-pill--ok' ? 'compras-kpi--success' : ($contratoClase === 'docs-pill--warn' ? 'compras-kpi--warning' : 'compras-kpi--secondary') }}">
+                <div class="compras-kpi__body">
+                    <span class="compras-kpi__label">Vigencia del contrato</span>
+                    <span class="compras-kpi__value is-date">
+                        {{ !empty($estado['contrato_fin']) ? \Carbon\Carbon::parse($estado['contrato_fin'])->format('d/m/Y') : '—' }}
+                    </span>
+                </div>
+                <div class="compras-kpi__icon" aria-hidden="true"><i class="fa-solid fa-file-contract"></i></div>
+            </div>
+        </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-body">
+    <div class="docs-note">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <span>
+            Debes tener la documentación obligatoria y el contrato vigente para poder ser invitado a licitaciones.
+            La vigencia del <strong>Contrato</strong> la define Compras al editar el proveedor.
+        </span>
+    </div>
+
+    <div class="docs-card">
+        <div class="docs-card__body">
             <form method="post" action="{{ route('ext_documentos.store') }}" enctype="multipart/form-data" id="formDocsLote">
                 @csrf
                 <input type="hidden" name="modo" value="lote">
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle">
+                    <table class="docs-table">
                         <thead>
                             <tr>
                                 <th>Documento</th>
@@ -41,31 +222,40 @@
                                 <th>Archivo</th>
                                 <th>Nueva vigencia</th>
                                 <th>Archivo a subir</th>
-                                <th style="min-width:100px">Uno a uno</th>
+                                <th>Acción</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($matriz as $row)
-                                <tr>
+                            @forelse($matriz as $row)
+                                <tr class="{{ ($row->obligatorio && ! $row->cargado) ? 'is-missing' : '' }}">
                                     <td>
-                                        <strong>{{ $row->nombre }}</strong>
-                                        @if($row->es_contrato) <span class="badge bg-dark">Contrato</span> @endif
+                                        <span class="docs-name">{{ $row->nombre }}</span>
+                                        @if($row->es_contrato) <span class="docs-pill docs-pill--dark ms-1">Contrato</span> @endif
                                     </td>
-                                    <td>{{ $row->obligatorio ? 'Sí' : 'No' }}</td>
+                                    <td>
+                                        @if($row->obligatorio)
+                                            <span class="docs-pill docs-pill--yes">Sí</span>
+                                        @else
+                                            <span class="docs-pill docs-pill--muted">No</span>
+                                        @endif
+                                    </td>
                                     <td>
                                         @if($row->cargado)
-                                            <span class="badge bg-success">Cargado</span>
+                                            <span class="docs-pill docs-pill--ok">Cargado</span>
                                         @elseif($row->obligatorio)
-                                            <span class="badge bg-danger">Falta</span>
+                                            <span class="docs-pill docs-pill--bad">Falta</span>
                                         @else
-                                            <span class="badge bg-secondary">Opcional</span>
+                                            <span class="docs-pill docs-pill--muted">Opcional</span>
                                         @endif
                                     </td>
                                     <td>{{ $row->vigencia ? \Carbon\Carbon::parse($row->vigencia)->format('d/m/Y') : '—' }}</td>
                                     <td>
                                         @if($row->archivo)
-                                            <a href="{{ asset($row->archivo) }}" target="_blank">Ver</a>
-                                        @else —
+                                            <a class="docs-ver" href="{{ asset($row->archivo) }}" target="_blank">
+                                                <i class="fa-solid fa-eye"></i> Ver
+                                            </a>
+                                        @else
+                                            <span class="docs-dash">—</span>
                                         @endif
                                     </td>
                                     <td style="min-width:150px">
@@ -91,21 +281,25 @@
                                     </td>
                                     <td>
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-dark js-subir-uno"
+                                                class="btn btn-sm btn-outline-secondary js-subir-uno"
                                                 data-tipo="{{ $row->tipo_id }}"
                                                 data-contrato="{{ $row->es_contrato ? 1 : 0 }}">
                                             Subir
                                         </button>
                                     </td>
                                 </tr>
-                            @endforeach
+                            @empty
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted py-4">No hay tipos de documento configurados.</td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
-                    <small class="text-muted">Puedes cargar varios y usar «Guardar todos», o «Subir» en cada línea.</small>
+                <div class="docs-foot">
+                    <small>Puedes cargar varios y usar «Guardar todos», o «Subir» en cada línea.</small>
                     <button type="submit" class="btn btn-baseColor">
-                        Guardar todos los seleccionados
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Guardar todos los seleccionados
                     </button>
                 </div>
             </form>

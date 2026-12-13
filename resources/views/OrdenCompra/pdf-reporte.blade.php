@@ -21,12 +21,12 @@
             border: 0.5px solid #c4c2c2;
             padding: 12px 14px 10px;
         }
-        .azul { color: #000080; }
-        .email { color: #0000ee; text-decoration: underline; font-size: 8px; }
+        .azul { color: #000; }
+        .email { color: #000; text-decoration: underline; font-size: 8px; }
 
         .header-emp { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
         .header-emp td { vertical-align: middle; }
-        .logo-iohisa { height: 100px; }
+        .logo-austin { height: 62px; }
         .logo-pp { height: 34px; }
         .empresa-nombre {
             font-size: 18px;
@@ -51,7 +51,7 @@
         .titulo-doc {
             font-size: 22px;
             font-weight: bold;
-            color: #000080;
+            color: #000;
         }
         .estatus-doc {
             font-size: 18px;
@@ -64,11 +64,11 @@
         .bloque { width: 100%; border-collapse: collapse; margin-bottom: 0; }
         .bloque td { vertical-align: top; }
         .caja {
-            border: 1px solid #000080;
+            border: 1px solid #000;
             margin-bottom: 5px;
         }
         .caja-tit {
-            background: #000080;
+            background: #000;
             color: #fff;
             font-size: 10px;
             font-weight: bold;
@@ -94,7 +94,7 @@
         .party-info .lab {
             width: 28%;
             font-weight: bold;
-            color: #000080;
+            color: #000;
             padding-right: 4px;
             white-space: nowrap;
         }
@@ -110,13 +110,13 @@
 
         .detalle { width: 100%; border-collapse: collapse; margin-top: 8px; }
         .detalle th {
-            background: #000080;
+            background: #000;
             color: #fff;
             font-size: 10px;
             font-weight: bold;
             padding: 5px 4px;
             text-align: center;
-            border: 1px solid #000080;
+            border: 1px solid #000;
         }
         .detalle td {
             font-size: 10px;
@@ -196,7 +196,7 @@
         .billing-tit {
             font-weight: bold;
             margin-bottom: 3px;
-            color: #000080;
+            color: #000;
         }
         .page-footer {
             position: fixed;
@@ -229,7 +229,7 @@
 </head>
 <body>
 @php
-    $logoIohisa = public_path('Images/IOHISA.png');
+    $logoAustin = public_path('Images/logo_horizontal.png');
     $logoPp = public_path('Images/performance-pipe.png');
     $tieneLogoPp = is_file($logoPp);
 
@@ -292,20 +292,11 @@
     {{-- Encabezado empresa --}}
     <table class="header-emp">
         <tr>
-            <td style="width:18%;text-align:center;">
-                @if (is_file($logoIohisa))
-                    <img src="{{ $logoIohisa }}" class="logo-iohisa" alt="IOHISA">
-                @endif
-            </td>
+            <td style="width:18%;"></td>
             <td style="width:64%; text-align:center;">
-                <div class="empresa-nombre">Ingeniería y Obras<br>Hidráulicas, S.A. de C.V.</div>
-                <div class="empresa-dir">Roble 2137 Ote. Col. Brittingham Gómez Palacio Dgo.</div>
-                <div class="empresa-dir">Tels. 714-84-27, 714-84-40, 714-84-60</div>
-                <div class="empresa-mails">
-                    <span class="email">ventas@iohisa.com</span>
-                    &nbsp;<span class="email">compras@iohisa.com</span>
-                    &nbsp;<span class="email">ventas1@iohisa.com</span>
-                </div>
+                @if (is_file($logoAustin))
+                    <img src="{{ $logoAustin }}" class="logo-austin" alt="Austin Powder">
+                @endif
             </td>
             <td style="width:18%; text-align:right;">
                 <!-- @if ($tieneLogoPp)

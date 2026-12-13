@@ -99,25 +99,11 @@ class ProveedorSelector extends Component
             return;
         }
 
-        $yaInvitados = DB::table('tbllicitacion_proveedor')
-            ->where('licitacion_id', $this->licitacionId)
-            ->pluck('proveedor_id')
-            ->map(function ($id) {
-                return (int) $id;
-            })
-            ->all();
-
-        $ids = [];
-        foreach (array_values(array_unique(array_map('intval', $this->proveedoresSeleccionados))) as $id) {
-            if (in_array($id, $yaInvitados, true) || $this->puedeInvitar($id)) {
-                $ids[] = $id;
-            }
-        }
-
+        $ids = array_values(array_unique(array_map('intval', $this->proveedoresSeleccionados)));
         $this->proveedoresSeleccionados = $ids;
-        Licitacion::findOrFail($this->licitacionId)
-            ->proveedores()
-            ->sync($ids);
+        $licitacion = Licitacion::findOrFail($this->licitacionId);
+        $licitacion->proveedores()->sync($ids);
+        $licitacion->sincronizarEstadoPorProveedores();
     }
 
     protected function puedeInvitar(int $id): bool
@@ -194,8 +180,9 @@ class ProveedorSelector extends Component
             $this->proveedoresSeleccionados = array_values($validos);
 
             if ($this->licitacionId) {
-                Licitacion::findOrFail($this->licitacionId)
-                    ->proveedores()->sync($this->proveedoresSeleccionados);
+                $licitacion = Licitacion::findOrFail($this->licitacionId);
+                $licitacion->proveedores()->sync($this->proveedoresSeleccionados);
+                $licitacion->sincronizarEstadoPorProveedores();
             }
 
             if ($rechazados || $rechazadosDocs) {

@@ -5,21 +5,26 @@
 <div class="container-fluid format_page">
     <div class="row mb-4">
         <div class="col-12">
-            <div class="d-flex justify-content-between align-items-center header">
+            <div class="d-flex justify-content-between align-items-center header flex-wrap gap-2">
                 <div class="d-flex align-items-center">
                     <div class="header-icon me-3">
                         <i class="fas fa-pen-to-square"></i>
                     </div>
                     <div>
-                        <h2 class="mb-0 text-marino fw-bold">
-                            Editar Licitación
-                            <span class="badge bg-orange fs-6">Folio: {{ $licitacion->folio }}</span>
-                        </h2>
-                        <p class="text-muted mb-0">Modificación de la licitación de precios</p>
+                        <div class="mb-1">
+                            <a href="{{ route('licitaciones.index') }}" class="text-muted text-decoration-none small">
+                                <i class="fa-solid fa-chevron-left me-1"></i>Licitaciones
+                            </a>
+                        </div>
+                        <h2 class="mb-0 text-marino fw-bold">Editar Licitación</h2>
+                        <p class="text-muted mb-0">{{ $licitacion->folio }}</p>
                     </div>
                 </div>
-                <div class="header-actions">
-                    <a class="btn btn-baseColor-light" title="Comparar Precios"
+                <div class="header-actions d-flex align-items-center gap-2">
+                    <a href="{{ route('licitaciones.index') }}" class="btn btn-outline-secondary">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Volver
+                    </a>
+                    <a class="btn btn-baseColor" title="Comparar Precios"
                         href="{{ route('licitaciones.comparar', $licitacion->id) }}">
                         <i class="fa-solid fa-scale-balanced me-1"></i> Ver Licitación
                     </a>
@@ -48,7 +53,13 @@
             </div>
 
             <div class="row g-3">
-                <div class="col-md-6">
+                <div class="col-md-4">
+                    <label class="lic-form__label" for="folio">Folio <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="folio" id="folio"
+                        value="{{ old('folio', $licitacion->folio) }}" minlength="3" maxlength="50" required>
+                    <div class="form-text">Tiene que ser único. Las órdenes ya generadas conservan el folio con el que se crearon.</div>
+                </div>
+                <div class="col-md-8">
                     <label class="lic-form__label" for="nombre">Nombre <span class="text-danger">*</span></label>
                     <input type="text" class="form-control" name="nombre" id="nombre"
                         value="{{ $licitacion->nombre }}" minlength="3" maxlength="50" required>

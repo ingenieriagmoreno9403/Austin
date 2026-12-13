@@ -4,10 +4,11 @@
     $fieldId = $fieldId ?? 'proyecto_id';
     $fieldName = $fieldName ?? 'proyecto_id';
     $colClass = $colClass ?? 'col-md-6';
+    $labelClass = $labelClass ?? 'lic-form__label';
     $required = !empty($required);
 @endphp
 <div class="{{ $colClass }}">
-    <label class="form-label" for="{{ $fieldId }}">
+    <label class="{{ $labelClass }}" for="{{ $fieldId }}">
         Proyecto de compra
         @if($required)<span class="text-danger">*</span>@else <span class="text-muted fw-normal">(opcional)</span>@endif
     </label>

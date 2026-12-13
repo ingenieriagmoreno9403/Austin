@@ -1,8 +1,53 @@
 @extends('layouts.app')
 @section('content')
+    <link href="{{ asset('css/vistas.css') }}" rel="stylesheet">
     <style>
         .bg-purple {
-            background-color: #6f42c1 !important; /* Púrpura de Bootstrap */
+            background-color: #6f42c1 !important;
+        }
+        .licitacion-filters {
+            background: var(--table-soft, #f9fafb);
+            border: 1px solid var(--table-border, #e5e7eb);
+            margin-bottom: 0.85rem;
+            padding: 0.55rem 0.75rem !important;
+            border-radius: 14px !important;
+            box-shadow: none;
+        }
+        .licitacion-filters form {
+            gap: 0.35rem 0.65rem;
+        }
+        .licitacion-filters .filter-field {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .licitacion-filters .form-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--table-muted, #6b7280);
+            margin-bottom: 0;
+            white-space: nowrap;
+        }
+        .licitacion-filters .form-select-sm {
+            min-height: 28px;
+            height: 28px;
+            font-size: 0.78rem;
+            padding: 0.15rem 0.4rem;
+            width: auto;
+            min-width: 140px;
+            background: #ffffff !important;
+            border: 1px solid var(--table-border, #e5e7eb) !important;
+            border-radius: 10px !important;
+            color: var(--table-text, #111827) !important;
+        }
+        .licitacion-filters .btn-sm {
+            min-height: 28px;
+        }
+        .ext-acc {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            flex-wrap: nowrap;
         }
         
         .btn-outline-purple {
@@ -81,183 +126,132 @@
     @endif
 
     <div class="container-fluid format_page">
-        <div class="row">
-            <div class="col-lg-3 col-6 start-center">
-                <h3 class="mt-1 animate_animated animate_backInLeft">Mis Licitaciones</h3>
-                <span class="p-0 m-0 d-none d-md-block fs-8">Gestiona tus licitaciones activas y enviadas.</span>
-            </div>
-
-            <div class="col-lg-9 col-6 text-end">
-                <a href="{{ route('ext_documentos') }}" class="btn btn-baseColor-light">
-                    <i class="fa-solid fa-file-lines"></i> Mis documentos
-                </a>
-            </div>
-        </div>
-
-        <!-- Tarjetas resumen -->
-        <div class="row mt-3">
-            <div class="col mb-3">
-                <div class="card bg-primary text-white h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-0">Licitaciones Pendientes</h6>
-                                <h2 class="mb-0 mt-2">
-                                    @php
-                                        $pendientes = collect($licitaciones_prov)->where('estado_provext', '!=', 'Enviada')->count();
-                                        echo $pendientes;
-                                    @endphp
-                                </h2>
-                            </div>
-                            <i class="fa-solid fa-clipboard-list fa-2x opacity-50"></i>
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center header flex-wrap gap-2">
+                    <div class="d-flex align-items-center">
+                        <div class="header-icon me-3">
+                            <i class="fas fa-scale-balanced"></i>
+                        </div>
+                        <div>
+                            <h2 class="mb-0 text-marino fw-bold">Mis licitaciones</h2>
+                            <p class="text-muted mb-0">Gestiona tus licitaciones activas y enviadas.</p>
                         </div>
                     </div>
-                    <div class="card-footer d-flex align-items-center justify-content-between">
-                        <span class="small text-white">Requieren tu atención</span>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="col mb-3">
-                <div class="card bg-success text-white h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-0">Licitaciones Enviadas</h6>
-                                <h2 class="mb-0 mt-2">
-                                    @php
-                                        $enviadas = collect($licitaciones_prov)->where('estado_provext', '=', 'Enviada')->count();
-                                        echo $enviadas;
-                                    @endphp
-                                </h2>
-                            </div>
-                            <i class="fa-solid fa-paper-plane fa-2x opacity-50"></i>
-                        </div>
-                    </div>
-                    <div class="card-footer d-flex align-items-center justify-content-between">
-                        <span class="small text-white">Esperando respuesta</span>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="col mb-3">
-                <div class="card bg-warning text-dark h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-0">Próximas a Vencer</h6>
-                                <h2 class="mb-0 mt-2">
-                                    @php
-                                        $today = \Carbon\Carbon::now();
-                                        $proximasVencer = collect($licitaciones_prov)
-                                            ->where('estado_provext', '!=', 'Enviada')
-                                            ->filter(function($item) use ($today) {
-                                                $fechaLimite = \Carbon\Carbon::parse($item->fecha_limite);
-                                                $diff = $today->diffInDays($fechaLimite, false);
-                                                return $diff >= 0 && $diff <= 3;
-                                            })
-                                            ->count();
-                                        echo $proximasVencer;
-                                    @endphp
-                                </h2>
-                            </div>
-                            <i class="fa-solid fa-hourglass-half fa-2x opacity-50"></i>
-                        </div>
-                    </div>
-                    <div class="card-footer d-flex align-items-center justify-content-between">
-                        <span class="small text-dark">Menos de 3 días</span>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="col mb-3">
-                <div class="card bg-info text-white h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-0">Adjudicadas</h6>
-                                <h2 class="mb-0 mt-2">
-                                    @php
-                                        $adjudicadas = collect($licitaciones_prov)
-                                            ->where('proveedor_adjudicado_id', '=', optional(collect($licitaciones_prov)->first())->proveedor_id ?? 0)
-                                            ->count();
-                                        echo $adjudicadas;
-                                    @endphp
-                                </h2>
-                            </div>
-                            <i class="fa-solid fa-trophy fa-2x opacity-50"></i>
-                        </div>
-                    </div>
-                    <div class="card-footer d-flex align-items-center justify-content-between">
-                        <span class="small text-white">Ganadas a tu favor</span>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Licitaciones con OC enviada -->
-            <div class="col mb-3">
-                <div class="card bg-purple text-white h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-0">Con Orden de Compra</h6>
-                                <h2 class="mb-0 mt-2">
-                                    @php
-                                        $conOC = 0;
-                                        $proveedorId = optional(collect($licitaciones_prov)->first())->proveedor_id ?? 0;
-                                        
-                                        foreach($licitaciones_prov as $item) {
-                                            // Solo contar las adjudicadas a este proveedor
-                                            if ($item->proveedor_adjudicado_id == $proveedorId) {
-                                                // Verificar si tiene OC enviada
-                                                $tieneOC = DB::table('tblordencompra_enc')
-                                                    ->where('referencia_licitacion_id', $item->licitacion_id)
-                                                    ->whereIn('estado', ['enviada', 'confirmada', 'en_proceso', 'completada', 'cerrada'])
-                                                    ->exists();
-                                                
-                                                if ($tieneOC) {
-                                                    $conOC++;
-                                                }
-                                            }
-                                        }
-                                        echo $conOC;
-                                    @endphp
-                                </h2>
-                            </div>
-                            <i class="fa-solid fa-file-invoice-dollar fa-2x opacity-50"></i>
-                        </div>
-                    </div>
-                    <div class="card-footer d-flex align-items-center justify-content-between">
-                        <span class="small text-white">Con pedido en proceso</span>
+                    <div class="header-actions d-flex align-items-center gap-2">
+                        <a href="{{ route('ext_documentos') }}" class="btn btn-outline-secondary">
+                            <i class="fa-solid fa-file-lines"></i> Mis documentos
+                        </a>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Filtros -->
-        <div class="card mb-3">
-            <div class="card-header bg-light">
-                <div class="row align-items-center">
-                    <div class="col">
-                        <h5 class="mb-0">Lista de Licitaciones</h5>
+        @php
+            $pendientes = collect($licitaciones_prov)->where('estado_provext', '!=', 'Enviada')->count();
+            $enviadas = collect($licitaciones_prov)->where('estado_provext', '=', 'Enviada')->count();
+            $today = \Carbon\Carbon::now();
+            $proximasVencer = collect($licitaciones_prov)
+                ->where('estado_provext', '!=', 'Enviada')
+                ->filter(function ($item) use ($today) {
+                    $fechaLimite = \Carbon\Carbon::parse($item->fecha_limite);
+                    $diff = $today->diffInDays($fechaLimite, false);
+                    return $diff >= 0 && $diff <= 3;
+                })
+                ->count();
+            $proveedorIdKpi = optional(collect($licitaciones_prov)->first())->proveedor_id ?? 0;
+            $adjudicadas = collect($licitaciones_prov)
+                ->where('proveedor_adjudicado_id', '=', $proveedorIdKpi)
+                ->count();
+            $conOC = 0;
+            foreach ($licitaciones_prov as $item) {
+                if ($item->proveedor_adjudicado_id == $proveedorIdKpi) {
+                    $tieneOC = DB::table('tblordencompra_enc')
+                        ->where('referencia_licitacion_id', $item->licitacion_id)
+                        ->whereIn('estado', ['enviada', 'confirmada', 'en_proceso', 'completada', 'cerrada'])
+                        ->exists();
+                    if ($tieneOC) {
+                        $conOC++;
+                    }
+                }
+            }
+        @endphp
+
+        <div class="row g-3 compras-kpi-row">
+            <div class="col-6 col-md">
+                <div class="compras-kpi compras-kpi--warning">
+                    <div class="compras-kpi__body">
+                        <span class="compras-kpi__label">Pendientes</span>
+                        <span class="compras-kpi__value">{{ $pendientes }}</span>
                     </div>
-                    <div class="col-auto">
-                        <div class="btn-group" role="group">
-                            <button type="button" class="btn btn-outline-primary btn-sm filter-btn active" data-filter="all">Todas</button>
-                            <button type="button" class="btn btn-outline-primary btn-sm filter-btn" data-filter="pendientes">Pendientes</button>
-                            <button type="button" class="btn btn-outline-primary btn-sm filter-btn" data-filter="enviadas">Enviadas</button>
-                            <button type="button" class="btn btn-outline-primary btn-sm filter-btn" data-filter="adjudicadas">Adjudicadas</button>
-                            <button type="button" class="btn btn-outline-purple btn-sm filter-btn rounded-0" data-filter="con_oc">Con OC</button>
-                        </div>
+                    <div class="compras-kpi__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="compras-kpi compras-kpi--success">
+                    <div class="compras-kpi__body">
+                        <span class="compras-kpi__label">Enviadas</span>
+                        <span class="compras-kpi__value">{{ $enviadas }}</span>
                     </div>
+                    <div class="compras-kpi__icon" aria-hidden="true"><i class="fa-solid fa-paper-plane"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="compras-kpi compras-kpi--danger">
+                    <div class="compras-kpi__body">
+                        <span class="compras-kpi__label">Por vencer</span>
+                        <span class="compras-kpi__value">{{ $proximasVencer }}</span>
+                    </div>
+                    <div class="compras-kpi__icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="compras-kpi compras-kpi--info">
+                    <div class="compras-kpi__body">
+                        <span class="compras-kpi__label">Adjudicadas</span>
+                        <span class="compras-kpi__value">{{ $adjudicadas }}</span>
+                    </div>
+                    <div class="compras-kpi__icon" aria-hidden="true"><i class="fa-solid fa-trophy"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="compras-kpi compras-kpi--secondary">
+                    <div class="compras-kpi__body">
+                        <span class="compras-kpi__label">Con OC</span>
+                        <span class="compras-kpi__value">{{ $conOC }}</span>
+                    </div>
+                    <div class="compras-kpi__icon" aria-hidden="true"><i class="fa-solid fa-file-invoice-dollar"></i></div>
                 </div>
             </div>
         </div>
 
-        <!-- Tabla de licitaciones -->
-        <div class="row mt-3">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-orange">Listado de licitaciones</h6>
+            </div>
+            <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-striped table-hover display" id="table">
+                <div class="filters licitacion-filters">
+                    <form id="filtroLicitacionesProv" class="d-flex flex-wrap align-items-center" onsubmit="return false;">
+                        <div class="filter-field">
+                            <label class="form-label" for="filtroEstado">Estado</label>
+                            <select class="form-select form-select-sm" id="filtroEstado" aria-label="Filtrar por estado">
+                                <option value="all">Todas</option>
+                                <option value="pendientes">Pendientes</option>
+                                <option value="enviadas">Enviadas</option>
+                                <option value="adjudicadas">Adjudicadas</option>
+                                <option value="con_oc">Con OC</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-baseColor-light btn-sm flex-shrink-0" id="btnAplicarFiltros">
+                            <i class="fa-solid fa-filter"></i> Filtrar
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" id="btnLimpiarFiltros">
+                            Limpiar
+                        </button>
+                    </form>
+                </div>
+                <table class="table table-striped table-hover display modern-table w-100" id="tableLicitacionesProv">
                     <thead>
                         <tr>
                             <th class="text-center">No.</th>
@@ -348,7 +342,7 @@
                             <tr class="filter-row {{ $filterClass }} {{ $esAdjudicada ? 'adjudicadas' : '' }}">
                                 <td class="text-center fw-bold">{{ $licitacion->id }}</td>
                                 <td>{{ $licitacion->nombre }}</td>
-                                <td class="text-center">{{ \Carbon\Carbon::parse($licitacion->fecha_creacion)->format('d/m/Y') }}</td>
+                                <td class="text-center" data-order="{{ \Carbon\Carbon::parse($licitacion->fecha_creacion)->format('Y-m-d') }}">{{ \Carbon\Carbon::parse($licitacion->fecha_creacion)->format('d/m/Y') }}</td>
                                 <td class="text-center">
                                     {{ \Carbon\Carbon::parse($licitacion->fecha_limite)->format('d/m/Y') }}
                                     @if ($diasRestantes > 0 && $diasRestantes <= 3 && $licitacion->estado_provext != 'Enviada')
@@ -384,8 +378,8 @@
                                     </div>
                                     <small class="text-muted">{{ $productosConPrecio }}/{{ $totalProductos }} productos</small>
                                 </td>
-                                <td class="text-center text-truncate">
-                                    <div class="btn-group">
+                                <td class="text-center">
+                                    <div class="ext-acc">
                                         <a href="/showlicitacion/{{ $licitacion->licitacion_id }}/{{ $licitacion->proveedor_id }}"
                                             class="btn btn-primary btn-sm {{ $licitacion->estado_provext == 'Enviada' ? 'disabled' : '' }}"
                                             title="{{ $licitacion->estado_provext == 'Enviada' ? 'Licitación ya enviada' : 'Editar precios' }}">
@@ -411,44 +405,46 @@
                                     </div>
                                 </td>
                             </tr>
-                            
-                            <!-- Modal para subir XML -->
-                            @if ($esAdjudicada)
-                            <div class="modal fade" id="xmlModal{{ $licitacion->id }}" tabindex="-1" aria-labelledby="xmlModalLabel{{ $licitacion->id }}" aria-hidden="true">
-                                <div class="modal-dialog">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h5 class="modal-title" id="xmlModalLabel{{ $licitacion->id }}">Subir factura XML</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        <form action="{{ route('factura.procesar') }}" method="POST" enctype="multipart/form-data">
-                                            @csrf
-                                            <input type="hidden" name="licitacion_id" value="{{ $licitacion->licitacion_id }}">
-                                            <div class="modal-body">
-                                                <p>Sube el archivo XML de la factura para la licitación <strong>{{ $licitacion->nombre }}</strong>.</p>
-                                                <div class="mb-3">
-                                                    <label for="xmlFile{{ $licitacion->id }}" class="form-label">Archivo XML</label>
-                                                    <input type="file" class="form-control" id="xmlFile{{ $licitacion->id }}" name="xml" accept=".xml" required>
-                                                </div>
-                                                <div class="alert alert-info">
-                                                    <i class="fa-solid fa-info-circle"></i> Asegúrate de que el archivo XML cumpla con los requisitos fiscales y contenga toda la información necesaria.
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                                <button type="submit" class="btn btn-primary">Procesar XML</button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                            @endif
                         @endforeach
                     </tbody>
                 </table>
             </div>
+            </div>
         </div>
     </div>
+
+    @foreach ($licitaciones_prov as $licitacion)
+        @if ($licitacion->proveedor_adjudicado_id == $licitacion->proveedor_id)
+            <div class="modal fade" id="xmlModal{{ $licitacion->id }}" tabindex="-1" aria-labelledby="xmlModalLabel{{ $licitacion->id }}" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="xmlModalLabel{{ $licitacion->id }}">Subir factura XML</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <form action="{{ route('factura.procesar') }}" method="POST" enctype="multipart/form-data">
+                            @csrf
+                            <input type="hidden" name="licitacion_id" value="{{ $licitacion->licitacion_id }}">
+                            <div class="modal-body">
+                                <p>Sube el archivo XML de la factura para la licitación <strong>{{ $licitacion->nombre }}</strong>.</p>
+                                <div class="mb-3">
+                                    <label for="xmlFile{{ $licitacion->id }}" class="form-label">Archivo XML</label>
+                                    <input type="file" class="form-control" id="xmlFile{{ $licitacion->id }}" name="xml" accept=".xml" required>
+                                </div>
+                                <div class="alert alert-info">
+                                    <i class="fa-solid fa-info-circle"></i> Asegúrate de que el archivo XML cumpla con los requisitos fiscales y contenga toda la información necesaria.
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-primary">Procesar XML</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        @endif
+    @endforeach
 
     <!-- Formulario oculto para enviar licitaciones -->
     <form id="form-enviar-licitacion" method="POST" style="display: none;">
@@ -464,31 +460,49 @@
                 return new bootstrap.Tooltip(tooltipTriggerEl);
             });
             
-            // Filtrado de licitaciones
-            const filterButtons = document.querySelectorAll('.filter-btn');
-            const filterRows = document.querySelectorAll('.filter-row');
-            
-            filterButtons.forEach(button => {
-                button.addEventListener('click', function() {
-                    // Quitar la clase active de todos los botones
-                    filterButtons.forEach(btn => btn.classList.remove('active'));
-                    
-                    // Añadir la clase active al botón actual
-                    this.classList.add('active');
-                    
-                    const filter = this.getAttribute('data-filter');
-                    
-                    // Mostrar u ocultar filas según el filtro
-                    filterRows.forEach(row => {
-                        if (filter === 'all') {
-                            row.style.display = '';
-                        } else if (row.classList.contains(filter)) {
-                            row.style.display = '';
-                        } else {
-                            row.style.display = 'none';
-                        }
-                    });
-                });
+            let filtroEstado = 'all';
+            const tabla = $('#tableLicitacionesProv').DataTable({
+                responsive: true,
+                scrollX: false,
+                order: [[2, 'desc']],
+                columnDefs: [
+                    { orderable: false, targets: [7] }
+                ],
+                layout: {
+                    topStart: {
+                        buttons: [
+                            { extend: 'copy', text: '<i class="fa-regular fa-copy"></i>', titleAttr: 'Copiar', className: 'btn btn-tool-copy push' },
+                            { extend: 'excel', text: '<i class="fa-regular fa-file-excel"></i>', titleAttr: 'Excel', className: 'btn btn-tool-excel push' },
+                            { extend: 'pdf', text: '<i class="fa-regular fa-file-pdf"></i>', titleAttr: 'PDF', className: 'btn btn-tool-pdf push' },
+                            { extend: 'print', text: '<i class="fa-solid fa-print"></i>', titleAttr: 'Imprimir', className: 'btn btn-tool-print push' },
+                            { extend: 'colvis', text: '<i class="fa-solid fa-filter"></i>', titleAttr: 'Columnas', className: 'btn btn-tool-colvis push' }
+                        ]
+                    }
+                },
+                language: {
+                    url: 'https://cdn.datatables.net/plug-ins/1.13.5/i18n/es-MX.json'
+                }
+            });
+
+            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                if (settings.nTable.id !== 'tableLicitacionesProv') {
+                    return true;
+                }
+                if (filtroEstado === 'all') {
+                    return true;
+                }
+                const row = tabla.row(dataIndex).node();
+                return row && row.classList.contains(filtroEstado);
+            });
+
+            document.getElementById('btnAplicarFiltros').addEventListener('click', function () {
+                filtroEstado = document.getElementById('filtroEstado').value;
+                tabla.draw();
+            });
+            document.getElementById('btnLimpiarFiltros').addEventListener('click', function () {
+                filtroEstado = 'all';
+                document.getElementById('filtroEstado').value = 'all';
+                tabla.draw();
             });
             
             // Configurar botones de enviar licitación

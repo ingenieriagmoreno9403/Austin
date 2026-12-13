@@ -3,69 +3,133 @@
 @section('content')
 <link href="{{ asset('css/vistas.css') }}" rel="stylesheet">
 <style>
-    .req-wrap { max-width: 1100px; margin: 0 auto; }
+    .req-show { width: 100%; max-width: none; }
+    .req-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+        gap: 1rem;
+        align-items: start;
+    }
+    .req-meta {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .45rem 1.5rem;
+        font-size: .9rem;
+    }
+    .req-meta__wide { grid-column: 1 / -1; }
     .req-card { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:1rem; margin-bottom:.9rem; }
+    .req-side .req-card:last-child { margin-bottom: 0; }
+    @media (max-width: 1199.98px) {
+        .req-meta { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 991.98px) {
+        .req-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 575.98px) {
+        .req-meta { grid-template-columns: 1fr; }
+    }
     .req-card h3 { font-size:.95rem; font-weight:800; margin:0 0 .75rem; }
-    .req-badge { display:inline-block; border-radius:999px; padding:.2rem .55rem; font-size:.75rem; font-weight:800; background:#f3f4f6; }
     .timeline { list-style:none; padding:0; margin:0; }
     .timeline li { border-left:2px solid #e5e7eb; padding:0 0 .85rem 1rem; position:relative; }
     .timeline li:before { content:''; position:absolute; left:-5px; top:.35rem; width:8px; height:8px; border-radius:50%; background:#111827; }
     .timeline small { color:#6b7280; }
 </style>
 
-<div class="container-fluid py-3 req-wrap">
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-        <div>
-            <div class="text-muted" style="font-size:.78rem">
-                <a href="{{ route('requisiciones.index') }}">Requisiciones</a> /
-                {{ $requisicion->folio }}
+<div class="container-fluid format_page req-show">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center header flex-wrap gap-2">
+                <div class="d-flex align-items-center">
+                    <div class="header-icon me-3">
+                        <i class="fas fa-file-signature"></i>
+                    </div>
+                    <div>
+                        <div class="mb-1">
+                            <a href="{{ route('requisiciones.index') }}" class="text-muted text-decoration-none small">
+                                <i class="fa-solid fa-chevron-left me-1"></i>Requisiciones
+                            </a>
+                        </div>
+                        <h2 class="mb-0 text-marino fw-bold">{{ $requisicion->folio }}</h2>
+                        <p class="text-muted mb-0">
+                            {{ $requisicion->estadoLabel() }}
+                            · {{ $requisicion->prioridadLabel() }}
+                            @if(in_array($requisicion->estado, ['pendiente_autorizacion','reenviada'], true) && $requisicion->responsableActual)
+                                · Espera a: {{ $requisicion->responsableActual->name }}
+                            @endif
+                        </p>
+                    </div>
+                </div>
+                <div class="header-actions d-flex align-items-center gap-2">
+                    <a href="{{ route('requisiciones.index') }}" class="btn btn-outline-secondary">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Volver
+                    </a>
+                    @if($puedeEditar)
+                        <a href="{{ route('requisiciones.edit', $requisicion->id) }}" class="btn btn-outline-dark">
+                            <i class="fa-solid fa-pen me-1"></i> Editar
+                        </a>
+                    @endif
+                    @if($puedeEnviar)
+                        <form method="post" action="{{ route('requisiciones.enviar', $requisicion->id) }}">@csrf
+                            <button class="btn btn-baseColor">
+                                <i class="fa-solid fa-paper-plane me-1"></i> Enviar a autorización
+                            </button>
+                        </form>
+                    @endif
+                    @if($requisicion->licitacion)
+                        <a href="{{ route('licitaciones.editar', $requisicion->licitacion->id) }}"
+                           class="btn btn-baseColor"
+                           title="Abrir licitación {{ $requisicion->licitacion->folio }}">
+                            <i class="fa-solid fa-scale-balanced me-1"></i> Ir a licitación
+                        </a>
+                    @elseif(in_array($requisicion->estado, ['autorizada', 'en_proceso_compra', 'atendida_parcial'], true))
+                        <a href="{{ route('requisiciones.destino', $requisicion->id) }}" class="btn btn-baseColor">
+                            <i class="fa-solid fa-shuffle me-1"></i> Elegir destino
+                        </a>
+                    @endif
+                </div>
             </div>
-            <h1 class="h4 mb-1 fw-bold">{{ $requisicion->folio }}</h1>
-            <span class="req-badge">{{ $requisicion->estadoLabel() }}</span>
-            <span class="req-badge ms-1">{{ $requisicion->prioridadLabel() }}</span>
-            @if(in_array($requisicion->estado, ['pendiente_autorizacion','reenviada'], true) && $requisicion->responsableActual)
-                <span class="req-badge ms-1">Espera a: {{ $requisicion->responsableActual->name }}</span>
-            @endif
-        </div>
-        <div class="d-flex gap-2 flex-wrap">
-            <a href="{{ route('requisiciones.index') }}" class="btn btn-sm btn-outline-secondary">Lista</a>
-            @if($puedeEditar)
-                <a href="{{ route('requisiciones.edit', $requisicion->id) }}" class="btn btn-sm btn-outline-dark">Editar</a>
-            @endif
-            @if($puedeEnviar)
-                <form method="post" action="{{ route('requisiciones.enviar', $requisicion->id) }}">@csrf
-                    <button class="btn btn-sm btn-dark">Enviar a autorización</button>
-                </form>
-            @endif
-            @if($requisicion->licitacion)
-                <a href="{{ route('licitaciones.editar', $requisicion->licitacion->id) }}"
-                   class="btn btn-sm btn-baseColor"
-                   title="Abrir licitación {{ $requisicion->licitacion->folio }}">
-                    <i class="fa-solid fa-scale-balanced"></i> Ir a licitación
-                </a>
-            @elseif(in_array($requisicion->estado, ['autorizada', 'en_proceso_compra', 'atendida_parcial'], true))
-                <a href="{{ route('requisiciones.destino', $requisicion->id) }}" class="btn btn-sm btn-baseColor">
-                    <i class="fa-solid fa-shuffle"></i> Elegir destino (Licitación / OC)
-                </a>
-            @endif
         </div>
     </div>
 
-    @if(session('success')) <div class="alert alert-success py-2">{{ session('success') }}</div> @endif
-    @if(session('warning')) <div class="alert alert-warning py-2">{{ session('warning') }}</div> @endif
+    @php
+        $avisoWarn = session('warning');
+        $yaAutorizada = ($requisicion->estado ?? '') === 'autorizada';
+        $avisoPendiente = is_string($avisoWarn) && (
+            str_contains($avisoWarn, 'autorización pendiente')
+            || str_contains($avisoWarn, 'nivel pendiente')
+        );
+    @endphp
+    @if($avisoPendiente && $yaAutorizada)
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (!window.Swal) return;
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Éxito!',
+                    text: 'Requisición autorizada correctamente.',
+                    confirmButtonText: 'Aceptar'
+                });
+            });
+        </script>
+    @elseif($avisoWarn)
+        <div class="alert alert-warning py-2">{{ $avisoWarn }}</div>
+    @endif
+    @if(session('success') && ! session('success_msg_large'))
+        <div class="alert alert-success py-2">{{ session('success') }}</div>
+    @endif
     @if($errors->any())
         <div class="alert alert-danger py-2"><ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
     @endif
 
-    <div class="row g-3">
-        <div class="col-lg-8">
+    <div class="req-layout">
+        <div class="req-main">
             <div class="req-card">
                 <h3>Encabezado</h3>
-                <div class="row g-2" style="font-size:.9rem">
-                    <div class="col-md-6"><strong>Solicitante:</strong> {{ $requisicion->solicitante->name ?? '—' }}</div>
-                    <div class="col-md-6"><strong>Tipo / familia:</strong> {{ optional($requisicion->tipoParam)->nombre ?: ($requisicion->departamento ?: '—') }}</div>
-                    <div class="col-md-6"><strong>Centro de costos:</strong> {{ $requisicion->centro_costo ?: '—' }}</div>
-                    <div class="col-md-6"><strong>Proyecto de compra:</strong>
+                <div class="req-meta">
+                    <div><strong>Solicitante:</strong> {{ $requisicion->solicitante->name ?? '—' }}</div>
+                    <div><strong>Tipo / familia:</strong> {{ optional($requisicion->tipoParam)->nombre ?: ($requisicion->departamento ?: '—') }}</div>
+                    <div><strong>Centro de costos:</strong> {{ $requisicion->centro_costo ?: '—' }}</div>
+                    <div><strong>Proyecto de compra:</strong>
                         @if($requisicion->proyecto)
                             <a href="{{ route('compras.proyectos.show', $requisicion->proyecto->id) }}">
                                 {{ $requisicion->proyecto->folio }} — {{ $requisicion->proyecto->nombre }}
@@ -74,10 +138,10 @@
                             Sin proyecto
                         @endif
                     </div>
-                    <div class="col-md-6"><strong>Fecha solicitud:</strong> {{ optional($requisicion->fecha_solicitud)->format('d/m/Y') }}</div>
-                    <div class="col-md-6"><strong>Fecha requerida:</strong> {{ optional($requisicion->fecha_requerida)->format('d/m/Y') ?: '—' }}</div>
-                    <div class="col-md-6"><strong>Responsable actual:</strong> {{ $requisicion->responsableActual->name ?? '—' }}</div>
-                    <div class="col-12"><strong>Justificación:</strong><br>{{ $requisicion->justificacion ?: '—' }}</div>
+                    <div><strong>Fecha solicitud:</strong> {{ optional($requisicion->fecha_solicitud)->format('d/m/Y') }}</div>
+                    <div><strong>Fecha requerida:</strong> {{ optional($requisicion->fecha_requerida)->format('d/m/Y') ?: '—' }}</div>
+                    <div><strong>Responsable actual:</strong> {{ $requisicion->responsableActual->name ?? '—' }}</div>
+                    <div class="req-meta__wide"><strong>Justificación:</strong><br>{{ $requisicion->justificacion ?: '—' }}</div>
                 </div>
             </div>
 
@@ -139,7 +203,7 @@
             @endif
         </div>
 
-        <div class="col-lg-4">
+        <div class="req-side">
             <div class="req-card">
                 <h3>Niveles de esta requisición</h3>
                 <p class="text-muted mb-2" style="font-size:.75rem">

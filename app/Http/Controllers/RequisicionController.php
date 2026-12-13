@@ -11,6 +11,7 @@ use App\Models\ReqSuplente;
 use App\Models\Requisicion;
 use App\Models\RequisicionDetalle;
 use App\Models\User;
+use App\Services\ProveedorDocumentacionService;
 use App\Services\RequisicionWorkflowService;
 use App\Traits\MenuTrait;
 use Illuminate\Http\Request;
@@ -376,19 +377,33 @@ class RequisicionController extends Controller
     public function autorizar(Request $request, int $id)
     {
         $req = Requisicion::query()->findOrFail($id);
+
+        if ($req->estado === 'autorizada') {
+            return redirect()
+                ->route('requisiciones.show', $req->id)
+                ->with('success_msg_large', 'La requisición '.$req->folio.' ya quedó autorizada.');
+        }
+
         try {
             $req = $this->workflow->autorizar($req, (int) auth()->id(), $request->input('comentario'));
         } catch (ValidationException $e) {
+            $actual = $req->fresh();
+            if ($actual && $actual->estado === 'autorizada') {
+                return redirect()
+                    ->route('requisiciones.show', $actual->id)
+                    ->with('success_msg_large', 'Requisición autorizada correctamente.');
+            }
+
             return back()->withErrors($e->errors())->with('warning', collect($e->errors())->flatten()->first());
         }
 
         if ($req->estado === 'autorizada') {
             return redirect()
                 ->route('requisiciones.destino', $req->id)
-                ->with('success', 'Requisición autorizada. Elige el destino de compra.');
+                ->with('success_msg_large', 'Requisición autorizada correctamente.');
         }
 
-        return back()->with('success', 'Autorización registrada. Siguiente: '.$req->estadoLabel());
+        return back()->with('success_msg_large', 'Autorización registrada correctamente.');
     }
 
     /**
@@ -407,11 +422,6 @@ class RequisicionController extends Controller
                 ->with('warning', 'La requisición aún no está autorizada.');
         }
 
-        if ($req->licitacion) {
-            return redirect()->route('licitaciones.editar', $req->licitacion->id)
-                ->with('success', 'Ya tiene licitación '.$req->licitacion->folio);
-        }
-
         $ocExistente = null;
         if (Schema::hasColumn('tblordencompra_enc', 'referencia_requisicion_id')) {
             $ocExistente = DB::table('tblordencompra_enc')->where('referencia_requisicion_id', $req->id)->first();
@@ -425,6 +435,27 @@ class RequisicionController extends Controller
             ->when(Schema::hasColumn('tblprovedores', 'estado'), fn ($q) => $q->where('estado', 'A'))
             ->orderBy('nombre')
             ->get(['id', 'nombre']);
+
+        $docs = app(ProveedorDocumentacionService::class);
+        $mapaDocs = $docs->mapaEstados($proveedores->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $proveedores = $proveedores->map(function ($p) use ($mapaDocs) {
+            $est = $mapaDocs[(int) $p->id] ?? null;
+            $p->puede_invitar = (bool) ($est['puede_invitar'] ?? false);
+            $etiqueta = $est['etiqueta'] ?? 'Datos incompletos';
+            if (in_array($etiqueta, ['Contrato por vencer', 'Contrato vencido', 'Sin contrato'], true)) {
+                $p->doc_etiqueta = $etiqueta;
+            } else {
+                $p->doc_etiqueta = $p->puede_invitar ? '' : 'Datos incompletos';
+            }
+
+            return $p;
+        })->sort(function ($a, $b) {
+            if ($a->puede_invitar !== $b->puede_invitar) {
+                return $a->puede_invitar ? -1 : 1;
+            }
+
+            return strcasecmp((string) $a->nombre, (string) $b->nombre);
+        })->values();
 
         return view('requisiciones.destino', array_merge($this->menuData(), [
             'requisicion' => $req,
@@ -472,6 +503,16 @@ class RequisicionController extends Controller
         ], [
             'proveedor_id.required' => 'Selecciona el proveedor para la orden de compra directa.',
         ]);
+
+        $docProv = app(ProveedorDocumentacionService::class)->estado((int) $data['proveedor_id']);
+        if (! ($docProv['puede_invitar'] ?? false)) {
+            $etiqueta = $docProv['etiqueta'] ?? 'Datos incompletos';
+            if (! in_array($etiqueta, ['Contrato por vencer', 'Contrato vencido', 'Sin contrato'], true)) {
+                $etiqueta = 'Datos incompletos';
+            }
+
+            return back()->with('warning', 'Ese proveedor no se puede usar en la orden de compra. '.$etiqueta.'.');
+        }
 
         $catalogadas = $req->detalles->filter(fn ($d) => ! empty($d->producto_id));
         if ($catalogadas->isEmpty()) {

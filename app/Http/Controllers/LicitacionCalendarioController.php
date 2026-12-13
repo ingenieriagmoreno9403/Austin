@@ -276,7 +276,7 @@ class LicitacionCalendarioController extends Controller
             $kind = 'critico';
             $icon = 'play';
             $tone = 'bad';
-        } elseif (in_array($estado, ['activa', 'en_proceso', 'cotizando', 'abierta'], true)
+        } elseif (in_array($estado, ['publicada', 'activa', 'en_proceso', 'cotizando', 'abierta'], true)
             || ($limite && $hoy->between($limite->copy()->subDays(7), $limite))) {
             $kind = 'en_curso';
             $icon = 'play';

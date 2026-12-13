@@ -3,23 +3,45 @@
 @section('content')
 <link href="{{ asset('css/vistas.css') }}" rel="stylesheet">
 <style>
-    .req-wrap { max-width: 1100px; margin: 0 auto; }
+    .req-config { width: 100%; max-width: none; }
     .req-card { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:1rem; margin-bottom:.9rem; }
     .req-card h3 { font-size:.95rem; font-weight:800; margin:0 0 .75rem; }
+    .req-config .req-field-end {
+        display: flex;
+        align-items: center;
+        min-height: 38px;
+    }
+    .req-config .req-field-end--sm { min-height: 31px; }
+    .req-config .req-field-end .form-check { margin: 0; }
 </style>
 
-<div class="container-fluid py-3 req-wrap">
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-        <div>
-            <div class="text-muted" style="font-size:.78rem">
-                <a href="{{ route('requisiciones.index') }}">Requisiciones</a> / Rutas de autorización
+<div class="container-fluid format_page req-config">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center header flex-wrap gap-2">
+                <div class="d-flex align-items-center">
+                    <div class="header-icon me-3">
+                        <i class="fa-solid fa-route"></i>
+                    </div>
+                    <div>
+                        <div class="mb-1">
+                            <a href="{{ route('requisiciones.index') }}" class="text-muted text-decoration-none small">
+                                <i class="fa-solid fa-chevron-left me-1"></i>Requisiciones
+                            </a>
+                        </div>
+                        <h2 class="mb-0 text-marino fw-bold">Plantilla de rutas</h2>
+                        <p class="text-muted mb-0">
+                            Aplica al enviar una requisición nueva. La obligatoriedad de una ya en curso se ajusta en su detalle.
+                        </p>
+                    </div>
+                </div>
+                <div class="header-actions d-flex align-items-center gap-2">
+                    <a href="{{ route('requisiciones.index') }}" class="btn btn-outline-secondary">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Volver
+                    </a>
+                </div>
             </div>
-            <h1 class="h4 mb-0 fw-bold">Plantilla de rutas (nuevas requisiciones)</h1>
-            <p class="text-muted mb-0" style="font-size:.85rem">
-                Esto solo aplica al <strong>enviar</strong> una requisición nueva. La obligatoriedad de una requisición ya en curso se ajusta en su detalle.
-            </p>
         </div>
-        <a href="{{ route('requisiciones.index') }}" class="btn btn-sm btn-outline-secondary">Lista</a>
     </div>
 
     @if(session('success')) <div class="alert alert-success py-2">{{ session('success') }}</div> @endif
@@ -41,13 +63,15 @@
                 <input type="text" name="departamento" class="form-control" placeholder="Vacío = genérica">
             </div>
             <div class="col-md-2">
-                <div class="form-check mt-4">
-                    <input class="form-check-input" type="checkbox" name="es_default" value="1" id="es_default">
-                    <label class="form-check-label" for="es_default">Default</label>
+                <div class="req-field-end">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="es_default" value="1" id="es_default">
+                        <label class="form-check-label" for="es_default">Default</label>
+                    </div>
                 </div>
             </div>
             <div class="col-md-3">
-                <button class="btn btn-dark w-100">Crear ruta</button>
+                <button class="btn btn-dark">Crear ruta</button>
             </div>
         </form>
     </div>
@@ -91,13 +115,15 @@
                             </select>
                         </div>
                         <div class="col-md-1">
-                            <div class="form-check mt-4">
-                                <input class="form-check-input" type="checkbox" name="obligatorio" value="1" id="ob-{{ $nivel->id }}" {{ $nivel->obligatorio ? 'checked' : '' }}>
-                                <label class="form-check-label" for="ob-{{ $nivel->id }}">Oblig.</label>
+                            <div class="req-field-end req-field-end--sm">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="obligatorio" value="1" id="ob-{{ $nivel->id }}" {{ $nivel->obligatorio ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="ob-{{ $nivel->id }}">Oblig.</label>
+                                </div>
                             </div>
                         </div>
                         <div class="col-md-2">
-                            <button class="btn btn-sm btn-outline-dark w-100">Guardar</button>
+                            <button class="btn btn-sm btn-outline-dark">Guardar</button>
                         </div>
                     </div>
                     @if($nivel->suplentes->count())

@@ -204,7 +204,7 @@
                             <tr>
                                 <td class="text-center">
                                     <div class="req-acciones-row">
-                                        <a class="btn btn-baseColor btn-sm" href="{{ route('requisiciones.show', $r->id) }}" title="Ver">
+                                        <a class="btn btn-primary btn-sm" href="{{ route('requisiciones.show', $r->id) }}" title="Ver">
                                             <i class="fa-solid fa-eye"></i>
                                         </a>
 
@@ -240,7 +240,7 @@
                                         @endif
 
                                         @if($r->puede_cancelar)
-                                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                            <button type="button" class="btn btn-danger btn-sm"
                                                     data-bs-toggle="modal" data-bs-target="#modalCancelar{{ $r->id }}"
                                                     title="Cancelar">
                                                 <i class="fa-solid fa-ban"></i>

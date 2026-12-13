@@ -761,63 +761,182 @@
             <form action="{{ route('ordcompras.generardesdelicitacion') }}" method="POST">
                 @csrf
                 <div class="modal-content">
-                    <div class="modal-header bg-primary text-white">
-                        <h5 class="modal-title" id="modalDesdeLicitacionLabel">Generar Orden de Compra Desde Licitación</h5>
+                    <div class="modal-header">
+                        <div class="modal-title" id="modalDesdeLicitacionLabel">
+                            <span class="oc-lic-icon" aria-hidden="true"><i class="fa-solid fa-file-invoice"></i></span>
+                            <div>
+                                <div>Generar orden de compra</div>
+                                <p class="oc-lic-sub">Desde una licitación adjudicada.</p>
+                            </div>
+                        </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="alert alert-info">
-                            <i class="fas fa-info-circle"></i> Al generar una orden de compra desde una licitación, se aplicarán los precios y condiciones acordados con el proveedor adjudicado.
-                            <hr>
-                            <p class="mb-0"><strong>Requisitos:</strong></p>
-                            <ul class="mb-0">
-                                <li>La licitación debe estar en estado "adjudicada"</li>
-                                <li>Debe tener un proveedor adjudicado válido</li>
-                                <li>Todos los productos deben tener precios asignados por el proveedor adjudicado</li>
-                            </ul>
+                        <p class="oc-lic-lead">Se aplican los precios y condiciones acordados con el proveedor adjudicado.</p>
+                        <div class="oc-lic-hints">
+                            <span>Estado adjudicada</span>
+                            <span>Proveedor adjudicado válido</span>
+                            <span>Precios en todos los productos</span>
                         </div>
-                        
+
                         <div class="mb-3">
-                            <label for="licitacion_id" class="form-label">Seleccionar licitación</label>
-                            <select class="form-select" id="licitacion_id" name="licitacion_id" required>
+                            <label for="licitacion_id" class="form-label oc-lic-label">Licitación</label>
+                            <select class="form-select oc-lic-select" id="licitacion_id" name="licitacion_id" required>
                                 <option value="">-- Selecciona una licitación --</option>
                                 @foreach ($licitacionesDisponibles as $licitacion)
                                     <option value="{{ $licitacion->id }}">
-                                        {{ $licitacion->id }} - {{ $licitacion->nombre }} 
-                                        (Proveedor: {{ DB::table('tblprovedores')->where('id', $licitacion->proveedor_adjudicado_id)->value('nombre') ?? 'No encontrado' }})
+                                        {{ $licitacion->id }} - {{ $licitacion->nombre }}
+                                        (Proveedor: {{ $licitacion->proveedor_label ?? 'Sin proveedor' }})
                                     </option>
                                 @endforeach
                             </select>
                             <div class="valid-feedback">¡Se ve bien! </div>
                             <div class="invalid-feedback"> Por favor, completa la información requerida. </div>
                         </div>
-                        
-                        <div id="licitacionDetails" class="mt-4 d-none">
-                            <h6 class="mb-3">Detalles de la licitación seleccionada</h6>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <p><strong>Nombre:</strong> <span id="licitacionNombre"></span></p>
-                                    <p><strong>Fecha creación:</strong> <span id="licitacionFechaCreacion"></span></p>
-                                    <p><strong>Fecha límite:</strong> <span id="licitacionFechaLimite"></span></p>
+
+                        <div id="licitacionDetails" class="oc-lic-details d-none">
+                            <div class="oc-lic-details__title">Detalle de la licitación</div>
+                            <div class="oc-lic-grid">
+                                <div class="oc-lic-field">
+                                    <span>Nombre</span>
+                                    <strong id="licitacionNombre"></strong>
                                 </div>
-                                <div class="col-md-6">
-                                    <p><strong>Proveedor adjudicado:</strong> <span id="licitacionProveedor"></span></p>
-                                    <p><strong>Cantidad de productos:</strong> <span id="licitacionProductos"></span></p>
-                                    <p><strong>Total aproximado:</strong> <span id="licitacionTotal"></span></p>
+                                <div class="oc-lic-field">
+                                    <span>Proveedor adjudicado</span>
+                                    <strong id="licitacionProveedor"></strong>
+                                </div>
+                                <div class="oc-lic-field">
+                                    <span>Fecha de creación</span>
+                                    <strong id="licitacionFechaCreacion"></strong>
+                                </div>
+                                <div class="oc-lic-field">
+                                    <span>Cantidad de productos</span>
+                                    <strong id="licitacionProductos"></strong>
+                                </div>
+                                <div class="oc-lic-field">
+                                    <span>Fecha límite</span>
+                                    <strong id="licitacionFechaLimite"></strong>
+                                </div>
+                                <div class="oc-lic-field">
+                                    <span>Total aproximado</span>
+                                    <strong id="licitacionTotal"></strong>
                                 </div>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-success">
-                            <i class="fas fa-file-invoice"></i> Generar Orden de Compra
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-baseColor">
+                            <i class="fa-solid fa-file-invoice"></i> Generar orden de compra
                         </button>
                     </div>
                 </div>
             </form>
         </div>
     </div>
+
+    <style>
+    #modalDesdeLicitacion .modal-content {
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, .14);
+    }
+    #modalDesdeLicitacion .modal-header {
+        align-items: flex-start;
+        border-bottom: 1px solid #eef2f7;
+        padding: 1rem 1.15rem;
+        background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+    }
+    #modalDesdeLicitacion .modal-title {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        font-size: 1.05rem;
+        font-weight: 750;
+        color: #0f172a;
+    }
+    #modalDesdeLicitacion .oc-lic-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #ecfdf5;
+        color: #059669;
+        flex: 0 0 auto;
+    }
+    #modalDesdeLicitacion .oc-lic-sub { margin: .15rem 0 0; font-size: .78rem; font-weight: 500; color: #64748b; }
+    #modalDesdeLicitacion .modal-body { padding: 1rem 1.15rem 1.15rem; }
+    #modalDesdeLicitacion .modal-footer {
+        border-top: 1px solid #eef2f7;
+        background: #f8fafc;
+        padding: .85rem 1.15rem;
+    }
+    #modalDesdeLicitacion .oc-lic-lead { margin: 0 0 .7rem; color: #334155; font-size: .9rem; }
+    #modalDesdeLicitacion .oc-lic-hints { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+    #modalDesdeLicitacion .oc-lic-hints span {
+        display: inline-flex;
+        align-items: center;
+        background: #f8fafc;
+        border: 1px solid #e5e7eb;
+        border-radius: 999px;
+        padding: .28rem .65rem;
+        font-size: .75rem;
+        font-weight: 650;
+        color: #475569;
+    }
+    #modalDesdeLicitacion .oc-lic-label {
+        font-size: .72rem;
+        font-weight: 750;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: #64748b;
+    }
+    #modalDesdeLicitacion .oc-lic-select {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        min-height: 42px;
+        box-shadow: none;
+    }
+    #modalDesdeLicitacion .oc-lic-details {
+        margin-top: .35rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #f8fafc;
+        padding: .85rem .95rem;
+    }
+    #modalDesdeLicitacion .oc-lic-details__title {
+        font-size: .72rem;
+        font-weight: 750;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-bottom: .65rem;
+    }
+    #modalDesdeLicitacion .oc-lic-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: .65rem .9rem;
+    }
+    #modalDesdeLicitacion .oc-lic-field span {
+        display: block;
+        font-size: .72rem;
+        color: #94a3b8;
+        font-weight: 650;
+    }
+    #modalDesdeLicitacion .oc-lic-field strong {
+        display: block;
+        margin-top: .1rem;
+        color: #0f172a;
+        font-size: .92rem;
+        font-weight: 700;
+    }
+    @media (max-width: 576px) {
+        #modalDesdeLicitacion .oc-lic-grid { grid-template-columns: 1fr; }
+    }
+    </style>
 
     <!-- Modal Comparativa Licitación vs Factura -->
     <div class="modal fade" id="comparativaModal" tabindex="-1" aria-labelledby="comparativaModalLabel" aria-hidden="true">

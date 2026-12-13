@@ -1,6 +1,13 @@
 @extends('layouts.app')
 @section('content')
 
+    @php
+        $esPortal = strtolower((string) optional(auth()->user())->tipo) === 'ext';
+        $urlVolver = $esPortal
+            ? route('ext_licitaciones')
+            : route('licitaciones.editar', [$licitacion->id]);
+    @endphp
+
     <div class="container-fluid format_page">
         <div class="row mb-4">
             <div class="col-md-8">
@@ -11,7 +18,7 @@
                 <p class="text-muted fs-8">Captura costos por producto y los parámetros de evaluación de esta licitación.</p>
             </div>
             <div class="col-md-4 text-md-end">
-                <a href="{{ route('licitaciones.editar',[$licitacion->id]) }}" class="btn btn-baseColor-light">
+                <a href="{{ $urlVolver }}" class="btn btn-baseColor-light">
                     <i class="fa-solid fa-arrow-left"></i> Volver
                 </a>
             </div>
@@ -24,6 +31,10 @@
                         <h6 class="text-dark mb-0">Información de la Licitación</h6>
                     </div>
                     <div class="card-body">
+                        <div class="mb-3 pb-3 border-bottom">
+                            <div class="text-muted small fw-semibold text-uppercase">Proveedor</div>
+                            <h2 class="mb-0 text-marino fw-bold">{{ $proveedorNombre ?: '—' }}</h2>
+                        </div>
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
@@ -107,101 +118,598 @@
             $condicionesAceptadas = !empty($condicionesAceptadas);
             $condicionesRechazadas = !empty($condicionesRechazadas);
             $bloqueoPrecios = $condicionesTexto !== '' && ! $condicionesAceptadas;
+            $lineasCond = [];
+            if ($condicionesTexto !== '') {
+                foreach (preg_split('/\r\n|\r|\n/', $condicionesTexto) ?: [] as $linea) {
+                    $linea = trim((string) preg_replace('/^[\-\x{2013}\x{2014}\*\x{2022}]+\s*/u', '', trim((string) $linea)));
+                    if ($linea !== '') {
+                        $lineasCond[] = $linea;
+                    }
+                }
+            }
         @endphp
 
-        <div class="row mb-3">
-            <div class="col-12">
-                <div class="card {{ $bloqueoPrecios ? 'border-warning' : ($condicionesRechazadas ? 'border-danger' : 'border-success') }}">
-                    <div class="card-header {{ $bloqueoPrecios ? 'bg-warning-subtle' : ($condicionesRechazadas ? 'bg-danger-subtle' : 'bg-success-subtle') }}">
-                        <h6 class="mb-0 text-dark">
-                            <i class="fa-solid fa-file-contract me-1"></i>
-                            Condiciones / reglas de esta licitación
-                        </h6>
-                    </div>
-                    <div class="card-body">
-                        @if($condicionesTexto === '')
-                            <div class="alert alert-info py-2 mb-0 small">
-                                Esta licitación aún no tiene reglas cargadas por Compras. Puedes cotizar, pero conviene que las definan al editar la licitación.
+        <style>
+            .cond-card {
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 16px;
+                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+                padding: 1.15rem 1.25rem 1.25rem;
+                margin-bottom: 1.15rem;
+            }
+            .cond-card__head {
+                display: flex;
+                align-items: flex-start;
+                gap: 0.75rem;
+                padding-bottom: 0.9rem;
+                margin-bottom: 0.95rem;
+                border-bottom: 1px solid #eef2f7;
+            }
+            .cond-card__icon {
+                width: 40px;
+                height: 40px;
+                flex: 0 0 40px;
+                border-radius: 12px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                background: #fff7ed;
+                color: #c2410c;
+                font-size: 0.95rem;
+            }
+            .cond-card__title {
+                margin: 0;
+                font-size: 1.05rem;
+                font-weight: 700;
+                color: #0f172a;
+                line-height: 1.25;
+            }
+            .cond-card__sub {
+                margin: 0.2rem 0 0;
+                font-size: 0.82rem;
+                color: #64748b;
+            }
+            .cond-card__pill {
+                margin-left: auto;
+                align-self: center;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                padding: 0.28rem 0.65rem;
+                border-radius: 999px;
+                font-size: 0.72rem;
+                font-weight: 700;
+                white-space: nowrap;
+                background: #fff7ed;
+                color: #c2410c;
+                border: 1px solid #fed7aa;
+            }
+            .cond-card__pill.is-ok {
+                background: #ecfdf5;
+                color: #047857;
+                border-color: #a7f3d0;
+            }
+            .cond-card__pill.is-no {
+                background: #fef2f2;
+                color: #b91c1c;
+                border-color: #fecaca;
+            }
+            .cond-rules {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 0.55rem;
+            }
+            .cond-rules li {
+                display: flex;
+                align-items: flex-start;
+                gap: 0.7rem;
+                background: #f8fafc;
+                border: 1px solid #eef2f7;
+                border-radius: 12px;
+                padding: 0.75rem 0.9rem;
+                color: #1e293b;
+                font-size: 0.88rem;
+                line-height: 1.45;
+            }
+            .cond-rules__n {
+                width: 22px;
+                height: 22px;
+                flex: 0 0 22px;
+                margin-top: 0.05rem;
+                border-radius: 999px;
+                background: #fff;
+                border: 1px solid #e2e8f0;
+                color: #64748b;
+                font-size: 0.72rem;
+                font-weight: 700;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .cond-note {
+                margin-top: 0.75rem;
+                font-size: 0.8rem;
+                color: #64748b;
+            }
+            .cond-body {
+                display: grid;
+                grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.85fr);
+                gap: 1rem;
+                align-items: stretch;
+            }
+            .cond-choice {
+                display: flex;
+                flex-direction: column;
+                gap: 0.75rem;
+                height: 100%;
+            }
+            .cond-choice form {
+                display: flex;
+                flex-direction: column;
+                border-radius: 14px;
+                padding: 0.95rem 1rem 1rem;
+            }
+            .cond-choice__ok {
+                background: #f0fdf4;
+                border: 1px solid #bbf7d0;
+            }
+            .cond-choice__no {
+                background: #fff;
+                border: 1px solid #fecaca;
+            }
+            .cond-choice__kicker {
+                margin: 0 0 0.25rem;
+                font-size: 0.72rem;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+            }
+            .cond-choice__ok .cond-choice__kicker { color: #047857; }
+            .cond-choice__no .cond-choice__kicker { color: #b91c1c; }
+            .cond-choice__copy {
+                margin: 0 0 0.75rem;
+                font-size: 0.84rem;
+                color: #475569;
+                line-height: 1.4;
+            }
+            .cond-choice .form-control {
+                border-radius: 10px;
+                border-color: #e5e7eb;
+                margin-bottom: 0.75rem;
+                min-height: 78px;
+            }
+            .cond-choice .btn {
+                margin-top: auto;
+                border-radius: 10px;
+                min-height: 40px;
+            }
+            .cond-status {
+                border-radius: 14px;
+                padding: 0.9rem 1rem;
+                font-size: 0.9rem;
+                line-height: 1.45;
+            }
+            .cond-status.is-ok {
+                background: #f0fdf4;
+                border: 1px solid #bbf7d0;
+                color: #065f46;
+            }
+            .cond-status.is-no {
+                background: #fef2f2;
+                border: 1px solid #fecaca;
+                color: #991b1b;
+            }
+            .cond-empty {
+                background: #f8fafc;
+                border: 1px solid #e2e8f0;
+                border-radius: 12px;
+                padding: 0.85rem 1rem;
+                color: #475569;
+                font-size: 0.9rem;
+            }
+            @media (max-width: 992px) {
+                .cond-card__head { flex-wrap: wrap; }
+                .cond-card__pill { margin-left: 0; }
+                .cond-body { grid-template-columns: 1fr; }
+            }
+
+            .prod-card {
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 16px;
+                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+                padding: 1.15rem 1.25rem 1.15rem;
+            }
+            .prod-card__head {
+                display: flex;
+                align-items: flex-start;
+                gap: 0.75rem;
+                padding-bottom: 0.9rem;
+                margin-bottom: 1rem;
+                border-bottom: 1px solid #eef2f7;
+            }
+            .prod-card__icon {
+                width: 40px;
+                height: 40px;
+                flex: 0 0 40px;
+                border-radius: 12px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                background: #eff6ff;
+                color: #1d4ed8;
+                font-size: 0.95rem;
+            }
+            .prod-card__title {
+                margin: 0;
+                font-size: 1.05rem;
+                font-weight: 700;
+                color: #0f172a;
+                line-height: 1.25;
+            }
+            .prod-card__sub {
+                margin: 0.2rem 0 0;
+                font-size: 0.82rem;
+                color: #64748b;
+            }
+            .prod-progress {
+                margin-left: auto;
+                align-self: center;
+                display: inline-flex;
+                align-items: center;
+                padding: 0.28rem 0.7rem;
+                border-radius: 999px;
+                font-size: 0.75rem;
+                font-weight: 700;
+                white-space: nowrap;
+                background: #f8fafc;
+                color: #475569;
+                border: 1px solid #e2e8f0;
+            }
+            .prod-progress.is-mid {
+                background: #fff7ed;
+                color: #c2410c;
+                border-color: #fed7aa;
+            }
+            .prod-progress.is-done {
+                background: #ecfdf5;
+                color: #047857;
+                border-color: #a7f3d0;
+            }
+            .prod-lock {
+                display: flex;
+                align-items: flex-start;
+                gap: 0.55rem;
+                background: #fffbeb;
+                border: 1px solid #fde68a;
+                color: #92400e;
+                border-radius: 12px;
+                padding: 0.7rem 0.85rem;
+                font-size: 0.86rem;
+                margin-bottom: 1rem;
+            }
+            .cot-lead {
+                margin: 0 0 0.9rem;
+                font-size: 0.84rem;
+                color: #64748b;
+            }
+            .cot-params {
+                background: #f8fafc;
+                border: 1px solid #eef2f7;
+                border-radius: 14px;
+                padding: 0.9rem 0.95rem 1rem;
+                margin-bottom: 1rem;
+            }
+            .cot-params__head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 0.75rem;
+                flex-wrap: wrap;
+                margin-bottom: 0.75rem;
+            }
+            .cot-params__title {
+                margin: 0;
+                font-size: 0.92rem;
+                font-weight: 700;
+                color: #0f172a;
+            }
+            .cot-params__tipo {
+                display: inline-flex;
+                margin-left: 0.4rem;
+                padding: 0.12rem 0.5rem;
+                border-radius: 999px;
+                background: #e2e8f0;
+                color: #334155;
+                font-size: 0.72rem;
+                font-weight: 700;
+                vertical-align: middle;
+            }
+            .cot-params__hint {
+                font-size: 0.75rem;
+                color: #94a3b8;
+            }
+            .cot-params__grid {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 0.7rem;
+            }
+            .cot-param {
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 12px;
+                padding: 0.7rem 0.75rem 0.75rem;
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+            .cot-param__top {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 0.4rem;
+            }
+            .cot-param__name {
+                font-size: 0.82rem;
+                font-weight: 700;
+                color: #0f172a;
+                line-height: 1.25;
+                min-width: 0;
+            }
+            .cot-param__peso {
+                flex: 0 0 auto;
+                font-size: 0.7rem;
+                font-weight: 700;
+                color: #1d4ed8;
+                background: #eff6ff;
+                border-radius: 999px;
+                padding: 0.08rem 0.4rem;
+                white-space: nowrap;
+            }
+            .cot-param__meta {
+                margin: 0.15rem 0 0.45rem;
+                font-size: 0.7rem;
+                color: #94a3b8;
+            }
+            .cot-param .form-control {
+                border-radius: 10px;
+                min-height: 36px;
+                font-size: 0.88rem;
+            }
+            .cot-param .form-control[readonly] {
+                background: #f8fafc !important;
+                color: #64748b !important;
+            }
+            .cot-table-wrap {
+                overflow-x: auto;
+                border: 1px solid #eef2f7;
+                border-radius: 14px;
+            }
+            .cot-table {
+                width: 100%;
+                min-width: 880px;
+                margin: 0;
+                border-collapse: separate;
+                border-spacing: 0;
+            }
+            .cot-table thead th {
+                background: #f8fafc;
+                color: #64748b;
+                font-size: 0.7rem;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+                border-bottom: 1px solid #eef2f7;
+                padding: 0.7rem 0.65rem;
+                white-space: nowrap;
+            }
+            .cot-table tbody td {
+                padding: 0.65rem;
+                border-bottom: 1px solid #f1f5f9;
+                vertical-align: middle;
+                background: #fff;
+            }
+            .cot-table tbody tr:last-child td { border-bottom: 0; }
+            .cot-table .form-control,
+            .cot-table .inputInv {
+                border-radius: 10px !important;
+                min-height: 36px;
+                border: 1px solid #e5e7eb !important;
+                background: #fff !important;
+                max-width: none !important;
+                width: 100%;
+                pointer-events: auto;
+            }
+            .cot-table .inputInv {
+                border: 0 !important;
+                border-color: transparent !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                outline: none !important;
+                border-radius: 0 !important;
+                min-height: 0 !important;
+                height: auto !important;
+                padding: 0 !important;
+                color: #0f172a !important;
+                font-weight: 600;
+                cursor: default;
+                pointer-events: none;
+                appearance: none;
+                -webkit-appearance: none;
+            }
+            .cot-table .form-control[readonly] {
+                background: #fff !important;
+                border: 1px solid #e5e7eb !important;
+                border-radius: 10px !important;
+                min-height: 36px !important;
+                height: auto !important;
+                padding: 0.35rem 0.65rem !important;
+                color: #0f172a !important;
+                font-weight: 500;
+                box-shadow: none !important;
+            }
+            .cot-table td.cot-total {
+                background: #fff;
+            }
+            .cot-table td.cot-total input {
+                font-weight: 700;
+            }
+            .cot-extra {
+                margin-top: 1.1rem;
+                padding-top: 0.2rem;
+            }
+            .cot-extra__title {
+                margin: 0 0 0.65rem;
+                font-size: 0.95rem;
+                font-weight: 700;
+                color: #0f172a;
+            }
+            .cot-extra .form-label {
+                font-size: 0.78rem;
+                font-weight: 650;
+                color: #64748b;
+            }
+            .cot-extra .form-control {
+                border-radius: 12px;
+                min-height: 88px;
+            }
+            .prod-actions {
+                display: flex;
+                justify-content: flex-end;
+                margin-top: 1rem;
+                padding-top: 0.9rem;
+                border-top: 1px solid #eef2f7;
+            }
+            .prod-actions > div {
+                display: flex;
+                gap: 0.55rem;
+            }
+            @media (max-width: 992px) {
+                .cot-params__grid { grid-template-columns: 1fr 1fr; }
+                .prod-card__head { flex-wrap: wrap; }
+                .prod-progress { margin-left: 0; }
+            }
+            @media (max-width: 576px) {
+                .cot-params__grid { grid-template-columns: 1fr; }
+            }
+        </style>
+
+        <div class="cond-card">
+            <div class="cond-card__head">
+                <div class="cond-card__icon" aria-hidden="true">
+                    <i class="fa-solid fa-file-contract"></i>
+                </div>
+                <div>
+                    <h3 class="cond-card__title">Condiciones / reglas de esta licitación</h3>
+                    <p class="cond-card__sub">Léelas con atención. Sin aceptarlas no puedes capturar precios.</p>
+                </div>
+                @if($condicionesTexto !== '')
+                    @if($condicionesAceptadas)
+                        <span class="cond-card__pill is-ok"><i class="fa-solid fa-check"></i> {{ $proveedorNombre ?: 'Este proveedor' }} aceptó</span>
+                    @elseif($condicionesRechazadas)
+                        <span class="cond-card__pill is-no"><i class="fa-solid fa-ban"></i> Rechazadas</span>
+                    @else
+                        <span class="cond-card__pill">Pendiente de aceptar</span>
+                    @endif
+                @endif
+            </div>
+
+            @if($condicionesTexto === '')
+                <div class="cond-empty">
+                    Esta licitación aún no tiene reglas cargadas por Compras. Puedes cotizar, pero conviene que las definan al editar la licitación.
+                </div>
+            @else
+                <div class="cond-body">
+                    <div>
+                        <ol class="cond-rules">
+                            @foreach($lineasCond as $i => $linea)
+                                <li>
+                                    <span class="cond-rules__n">{{ $i + 1 }}</span>
+                                    <span>{{ $linea }}</span>
+                                </li>
+                            @endforeach
+                        </ol>
+
+                        @if(!empty($contextoRequisicion))
+                            <div class="cond-note">
+                                <strong>Contexto requisición:</strong> {{ $contextoRequisicion }}
                             </div>
+                        @endif
+                    </div>
+
+                    <div>
+                        @if($condicionesAceptadas)
+                            <div class="cond-status is-ok">
+                                <i class="fa-solid fa-circle-check me-1"></i>
+                                {{ $proveedorNombre ?: 'Este proveedor' }} aceptó las reglas
+                                @if(!empty($condicionesAceptadasAt))
+                                    el {{ \Carbon\Carbon::parse($condicionesAceptadasAt)->format('d/m/Y H:i') }}
+                                @endif.
+                                Solo aplica a este proveedor. Ya puede capturar precios.
+                            </div>
+                        @elseif($condicionesRechazadas)
+                            <div class="cond-status is-no">
+                                <i class="fa-solid fa-ban me-1"></i>
+                                Rechazaste las reglas
+                                @if(!empty($condicionesRechazadasAt))
+                                    el {{ \Carbon\Carbon::parse($condicionesRechazadasAt)->format('d/m/Y H:i') }}
+                                @endif.
+                                <div class="mt-1"><strong>Motivo:</strong> {{ $condicionesRechazoMotivo ?? '—' }}</div>
+                            </div>
+                            <form method="post" action="{{ route('ext_licitaciones.condiciones.aceptar', [$licitacion->id, $proveedor_id]) }}" class="mt-3">
+                                @csrf
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fa-solid fa-check"></i> Cambiar de opinión y aceptar
+                                </button>
+                            </form>
                         @else
-                            <p class="small text-muted mb-2">Léelas con atención. Sin aceptarlas <strong>no puedes capturar precios</strong>.</p>
-                            <div class="border rounded p-3 bg-light" style="white-space: pre-wrap; max-height: 280px; overflow:auto;">{{ $condicionesTexto }}</div>
-
-                            @if(!empty($contextoRequisicion))
-                                <div class="mt-2 small text-muted">
-                                    <strong>Contexto requisición:</strong> {{ $contextoRequisicion }}
-                                </div>
-                            @endif
-
-                            @if($condicionesAceptadas)
-                                <div class="alert alert-success py-2 mt-3 mb-0 small">
-                                    <i class="fa-solid fa-check-circle me-1"></i>
-                                    Aceptaste las reglas
-                                    @if(!empty($condicionesAceptadasAt))
-                                        el {{ \Carbon\Carbon::parse($condicionesAceptadasAt)->format('d/m/Y H:i') }}
-                                    @endif.
-                                    Ya puedes capturar precios.
-                                </div>
-                            @elseif($condicionesRechazadas)
-                                <div class="alert alert-danger py-2 mt-3 mb-2 small">
-                                    <i class="fa-solid fa-ban me-1"></i>
-                                    Rechazaste las reglas
-                                    @if(!empty($condicionesRechazadasAt))
-                                        el {{ \Carbon\Carbon::parse($condicionesRechazadasAt)->format('d/m/Y H:i') }}
-                                    @endif.
-                                    <div class="mt-1"><strong>Motivo:</strong> {{ $condicionesRechazoMotivo ?? '—' }}</div>
-                                </div>
-                                <form method="post" action="{{ route('ext_licitaciones.condiciones.aceptar', [$licitacion->id, $proveedor_id]) }}" class="d-inline">
+                            <div class="cond-choice">
+                                <form method="post" action="{{ route('ext_licitaciones.condiciones.aceptar', [$licitacion->id, $proveedor_id]) }}" class="cond-choice__ok">
                                     @csrf
-                                    <button type="submit" class="btn btn-success btn-sm">
-                                        <i class="fa-solid fa-check"></i> Cambiar de opinión y aceptar
+                                    <p class="cond-choice__kicker">Aceptar</p>
+                                    <p class="cond-choice__copy">Confirmas que puedes cumplir estas reglas y pasas a capturar precios.</p>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fa-solid fa-check"></i> Acepto las reglas y deseo cotizar
                                     </button>
                                 </form>
-                            @else
-                                <div class="row g-3 mt-2">
-                                    <div class="col-md-6">
-                                        <form method="post" action="{{ route('ext_licitaciones.condiciones.aceptar', [$licitacion->id, $proveedor_id]) }}">
-                                            @csrf
-                                            <button type="submit" class="btn btn-success w-100">
-                                                <i class="fa-solid fa-check"></i> Acepto las reglas y deseo cotizar
-                                            </button>
-                                        </form>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <form method="post" action="{{ route('ext_licitaciones.condiciones.rechazar', [$licitacion->id, $proveedor_id]) }}">
-                                            @csrf
-                                            <label class="form-label small mb-1">Si no aceptas, indica el motivo</label>
-                                            <textarea name="motivo" class="form-control form-control-sm mb-2" rows="2" required
-                                                      placeholder="Ej. No puedo cumplir el plazo de entrega…"></textarea>
-                                            <button type="submit" class="btn btn-outline-danger w-100">
-                                                <i class="fa-solid fa-xmark"></i> No acepto
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            @endif
+                                <form method="post" action="{{ route('ext_licitaciones.condiciones.rechazar', [$licitacion->id, $proveedor_id]) }}" class="cond-choice__no">
+                                    @csrf
+                                    <p class="cond-choice__kicker">No acepto</p>
+                                    <p class="cond-choice__copy">Si no puedes cumplirlas, indica el motivo.</p>
+                                    <textarea name="motivo" class="form-control" rows="3" required
+                                              placeholder="Ej. No puedo cumplir el plazo de entrega…"></textarea>
+                                    <button type="submit" class="btn btn-outline-danger">
+                                        <i class="fa-solid fa-xmark"></i> No acepto
+                                    </button>
+                                </form>
+                            </div>
                         @endif
                     </div>
                 </div>
-            </div>
+            @endif
         </div>
 
-        <div class="row">
-            <div class="col-md-12">
-                <div class="card">
-                    <div class="card-header bg-light text-white">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h6 class="text-dark mb-0">Productos Solicitados</h6>
-                            <span class="badge bg-light text-dark" id="progressBadge">
-                                Progreso: <span id="progressText">0/0</span>
-                            </span>
+        <div class="prod-card">
+                    <div class="prod-card__head">
+                        <div class="prod-card__icon" aria-hidden="true">
+                            <i class="fa-solid fa-boxes-stacked"></i>
                         </div>
+                        <div>
+                            <h3 class="prod-card__title">Productos solicitados</h3>
+                            <p class="prod-card__sub">Captura el costo, la marca y las observaciones de cada producto.</p>
+                        </div>
+                        <span class="prod-progress" id="progressBadge">
+                            Progreso: <span id="progressText">0/0</span>
+                        </span>
                     </div>
-                    <div class="card-body">
                         @if($bloqueoPrecios)
-                            <div class="alert alert-warning py-2">
-                                <i class="fa-solid fa-lock me-1"></i>
-                                La captura de precios está bloqueada hasta que <strong>aceptes las reglas</strong> de arriba.
+                            <div class="prod-lock">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>La captura de precios está bloqueada hasta que <strong>aceptes las reglas</strong> de arriba.</span>
                             </div>
                         @endif
                         
@@ -248,10 +756,10 @@
                             ])
 
                             <!-- Sección para comentarios adicionales -->
-                            <div class="mt-4">
-                                <h5>Información Adicional</h5>
+                            <div class="cot-extra">
+                                <h4 class="cot-extra__title">Información adicional</h4>
                                 <div class="mb-3">
-                                    <label for="comentarios" class="form-label">Comentarios o Aclaraciones</label>
+                                    <label for="comentarios" class="form-label">Comentarios o aclaraciones</label>
                                     <textarea name="comentarios" id="comentarios" class="form-control" rows="3" 
                                         placeholder="Incluye cualquier información adicional que consideres relevante...">{{ $comentarios ?? '' }}</textarea>
                                 </div>
@@ -276,20 +784,14 @@
                             </div>
                                 
                             <!-- Botones de acción -->
-                            <div class="d-flex justify-content-between mt-4">
+                            <div class="prod-actions">
                                 <div>
-                                    {{-- <button type="button" class="btn btn-outline-secondary" id="btnGuardarBorrador">
-                                        <i class="fa-solid fa-save"></i> Guardar borrador
-                                    </button> --}}
-                                </div>
-                                
-                                <div>
-                                    <a href="{{ route('licitaciones.editar',[$licitacion->id]) }}" 
-                                        class="btn btn-baseColor-light me-2 fs-8">
-                                        <i class="fa-solid fa-arrow-left"></i>&nbsp; Salir
+                                    <a href="{{ $urlVolver }}"
+                                        class="btn btn-outline-secondary">
+                                        <i class="fa-solid fa-arrow-left"></i> Salir
                                     </a>
                                     
-                                    <button type="submit" class="btn btn-baseColor fs-8" id="btnGuardar"
+                                    <button type="submit" class="btn btn-baseColor" id="btnGuardar"
                                             @if($bloqueoPrecios) disabled title="Acepta las reglas para poder guardar precios" @endif>
                                         <i class="fa-solid fa-check"></i> Guardar cambios
                                     </button>
@@ -300,9 +802,6 @@
                                 </div>
                             </div>
                         </form>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -391,25 +890,21 @@
             const progressText = document.getElementById('progressText');
             
             progressText.textContent = `${completados}/${total} (${porcentaje}%)`;
-            
-            // Cambiar color según progreso
-            progressBadge.className = 'badge';
+
+            progressBadge.className = 'prod-progress';
             if (porcentaje === 100) {
-                progressBadge.classList.add('bg-success', 'text-white');
-            } else if (porcentaje > 50) {
-                progressBadge.classList.add('bg-primary', 'text-white');
+                progressBadge.classList.add('is-done');
             } else if (porcentaje > 0) {
-                progressBadge.classList.add('bg-warning', 'text-dark');
-            } else {
-                progressBadge.classList.add('bg-danger', 'text-white');
+                progressBadge.classList.add('is-mid');
             }
             
-            // Habilitar/deshabilitar botón de enviar
-            btnEnviar.disabled = porcentaje !== 100;
-            if (porcentaje !== 100) {
-                btnEnviar.setAttribute('title', 'Debes completar todos los productos para enviar');
-            } else {
-                btnEnviar.removeAttribute('title');
+            if (btnEnviar) {
+                btnEnviar.disabled = porcentaje !== 100;
+                if (porcentaje !== 100) {
+                    btnEnviar.setAttribute('title', 'Debes completar todos los productos para enviar');
+                } else {
+                    btnEnviar.removeAttribute('title');
+                }
             }
         }
         
@@ -424,13 +919,15 @@
         });
         
         // Manejar guardado de borrador
-        btnGuardarBorrador.addEventListener('click', function() {
-            isDraftInput.value = "1";
-            form.submit();
-        });
+        if (btnGuardarBorrador) {
+            btnGuardarBorrador.addEventListener('click', function() {
+                isDraftInput.value = "1";
+                form.submit();
+            });
+        }
         
         // Manejar clic en botón enviar para mostrar modal
-        btnEnviar.addEventListener('click', function() {
+        if (btnEnviar) btnEnviar.addEventListener('click', function() {
             // Generar resumen de productos
             const filas = document.querySelectorAll('table tbody tr');
             const resumenProductos = document.getElementById('resumenProductos');
