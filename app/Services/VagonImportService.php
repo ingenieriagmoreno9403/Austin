@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Vagon;
+use App\Models\VagonEstatus;
+use App\Models\VagonHistorial;
 use App\Models\VagonImportacion;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
@@ -59,6 +61,9 @@ class VagonImportService
         'Destino en linea' => 'destino_en_linea',
         'Estatus de Situado' => 'estatus_situado',
         'Fecha de Situado' => 'fecha_situado',
+        'Fecha de Descarga' => 'fecha_descarga',
+        'Fecha Descarga' => 'fecha_descarga',
+        'Fecha descarga' => 'fecha_descarga',
         'Longitud de Carro' => 'longitud_carro',
         'Ton Neta' => 'ton_neta',
         'Peso Tara' => 'peso_tara',
@@ -76,6 +81,7 @@ class VagonImportService
         'eti',
         'dia_remitido',
         'fecha_situado',
+        'fecha_descarga',
     ];
 
     private const NUMERIC_FIELDS = [
@@ -146,6 +152,9 @@ class VagonImportService
                         continue;
                     }
                     $payload['equipo'] = $equipo;
+                    if (! empty($payload['estatus_viaje'])) {
+                        VagonEstatus::asegurar((string) $payload['estatus_viaje']);
+                    }
                     $payload['contenido_hash'] = $this->hashContenido($payload);
                     $payload['ultima_importacion_id'] = $importacion->id;
 
@@ -172,6 +181,15 @@ class VagonImportService
                     foreach ((array) ($actual->campos_manuales ?? []) as $campoManual) {
                         unset($payload[$campoManual]);
                     }
+
+                    // Una sola línea por vagón: guarda el estado anterior en historial y luego actualiza
+                    VagonHistorial::registrar(
+                        $actual,
+                        $payload,
+                        'importacion',
+                        (int) $importacion->id,
+                        $usuarioId
+                    );
 
                     $payload['ultima_actualizacion_at'] = now();
                     $actual->fill($payload);

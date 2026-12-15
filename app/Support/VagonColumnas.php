@@ -33,7 +33,7 @@ class VagonColumnas
             'fecha_ultimo_movimiento' => ['etiqueta' => 'Fecha últ. mov.', 'tipo' => 'fecha', 'visible' => true, 'editable' => false],
             'eta' => ['etiqueta' => 'ETA', 'tipo' => 'fecha', 'visible' => true, 'editable' => true],
             'eti' => ['etiqueta' => 'ETI', 'tipo' => 'fecha', 'visible' => true, 'editable' => true],
-            'estatus_viaje' => ['etiqueta' => 'Estatus', 'tipo' => 'badge_estatus', 'visible' => true, 'editable' => true],
+            'estatus_viaje' => ['etiqueta' => 'Estatus', 'tipo' => 'select_estatus', 'visible' => true, 'editable' => true],
             'excepcion' => ['etiqueta' => 'Excepción', 'tipo' => 'texto', 'visible' => true, 'editable' => true, 'alerta' => true],
             'estacion_origen' => ['etiqueta' => 'Origen', 'tipo' => 'texto', 'visible' => true, 'editable' => false],
             'estacion_destino' => ['etiqueta' => 'Destino', 'tipo' => 'texto', 'visible' => true, 'editable' => false],
@@ -42,6 +42,7 @@ class VagonColumnas
             'l_e' => ['etiqueta' => 'L/E', 'tipo' => 'texto', 'visible' => true, 'editable' => true],
             'estatus_situado' => ['etiqueta' => 'Situado', 'tipo' => 'texto', 'visible' => true, 'editable' => true],
             'fecha_situado' => ['etiqueta' => 'Fecha situado', 'tipo' => 'fecha', 'visible' => true, 'editable' => true],
+            'fecha_descarga' => ['etiqueta' => 'Fecha descarga', 'tipo' => 'fecha', 'visible' => true, 'editable' => true],
             'longitud_carro' => ['etiqueta' => 'Longitud', 'tipo' => 'texto', 'visible' => true, 'editable' => false],
             'ton_neta' => ['etiqueta' => 'Ton neta', 'tipo' => 'numero', 'visible' => true, 'editable' => false, 'total' => true],
             'peso_tara' => ['etiqueta' => 'Peso tara', 'tipo' => 'numero', 'visible' => true, 'editable' => false, 'total' => true],
@@ -150,6 +151,7 @@ class VagonColumnas
             return (float) $raw;
         }
 
+        // select_estatus y badges se guardan como texto
         return mb_substr(trim((string) $valor), 0, 160);
     }
 
@@ -209,13 +211,7 @@ class VagonColumnas
         }
 
         if ($clave === 'estatus_viaje') {
-            return match (true) {
-                str_contains($v, 'tránsito') || str_contains($v, 'transito') => 'vg-est-transito',
-                str_contains($v, 'llegada') => 'vg-est-llegada',
-                str_contains($v, 'completo') => 'vg-est-completo',
-                str_contains($v, 'demor') || str_contains($v, 'retras') || str_contains($v, 'excep') || str_contains($v, 'deten') => 'vg-est-alerta',
-                default => 'vg-est-neutro',
-            };
+            return \App\Models\VagonEstatus::claseDe((string) $valor);
         }
 
         return '';

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Vagon;
+use App\Models\VagonEstatus;
+use App\Models\VagonHistorial;
 use App\Models\VagonImportacion;
 use App\Services\VagonImportService;
 use App\Support\VagonColumnas;
@@ -38,6 +40,9 @@ class VagonController extends Controller
                 'tablaLista' => false,
                 'columnasVista' => VagonColumnas::visibles(),
                 'columnasTodas' => VagonColumnas::todas(),
+                'estatusCatalogo' => VagonEstatus::activos(),
+                'estatusCatalogoTodos' => collect(),
+                'estatusClases' => VagonEstatus::CLASES,
             ]);
         }
 
@@ -136,11 +141,16 @@ class VagonController extends Controller
             'filtros' => $filtros,
             'estaciones' => Vagon::query()->whereNotNull('estacion')->where('estacion', '!=', '')->distinct()->orderBy('estacion')->pluck('estacion'),
             'tipos' => Vagon::query()->whereNotNull('tipo_embarque')->where('tipo_embarque', '!=', '')->distinct()->orderBy('tipo_embarque')->pluck('tipo_embarque'),
-            'estatus' => Vagon::query()->whereNotNull('estatus_viaje')->where('estatus_viaje', '!=', '')->distinct()->orderBy('estatus_viaje')->pluck('estatus_viaje'),
+            'estatus' => VagonEstatus::activos()->pluck('nombre'),
             'importaciones' => VagonImportacion::query()->with('usuario:id,name')->orderByDesc('id')->limit(8)->get(),
             'tablaLista' => true,
             'columnasVista' => $columnasVista,
             'columnasTodas' => VagonColumnas::todas(),
+            'estatusCatalogo' => VagonEstatus::activos(),
+            'estatusCatalogoTodos' => Schema::hasTable('tbl_vagones_estatus')
+                ? VagonEstatus::query()->orderBy('orden')->orderBy('nombre')->get()
+                : collect(),
+            'estatusClases' => VagonEstatus::CLASES,
         ]);
     }
 
@@ -243,21 +253,163 @@ class VagonController extends Controller
             return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
         }
 
+        if ($campo === 'estatus_viaje' && $valor !== null) {
+            $okCat = VagonEstatus::query()
+                ->where('activo', true)
+                ->where('nombre', $valor)
+                ->exists();
+            if (! $okCat) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Ese estatus no está en el catálogo. Agrégalo con el botón "Catálogo de estatus".',
+                ], 422);
+            }
+        }
+
         $vagon = Vagon::query()->findOrFail($id);
-        $vagon->{$campo} = $valor;
-        $vagon->campos_manuales = collect($vagon->campos_manuales ?? [])
-            ->push($campo)
-            ->unique()
-            ->values()
-            ->all();
-        $vagon->ultima_actualizacion_at = now();
-        $vagon->save();
+
+        $historial = null;
+        DB::transaction(function () use ($vagon, $campo, $valor, &$historial) {
+            // Siempre archiva el cambio manual en historial (si realmente cambió)
+            $historial = VagonHistorial::registrar(
+                $vagon,
+                [$campo => $valor],
+                'manual',
+                null,
+                (int) auth()->id()
+            );
+
+            $vagon->{$campo} = $valor;
+            $vagon->campos_manuales = collect($vagon->campos_manuales ?? [])
+                ->push($campo)
+                ->unique()
+                ->values()
+                ->all();
+            $vagon->ultima_actualizacion_at = now();
+            $vagon->save();
+        });
 
         return response()->json([
             'ok' => true,
             'texto' => VagonColumnas::formatear($def['tipo'], $valor),
             'valor_input' => VagonColumnas::valorParaInput($def['tipo'], $valor),
             'clase' => VagonColumnas::claseBadge($campo, $valor),
+            'historial_id' => $historial?->id,
         ]);
+    }
+
+    /**
+     * Detalle / historial del vagón: cada actualización de Excel y cambios de estatus.
+     * La línea del vagón siempre es una; aquí vive el pasado.
+     */
+    public function historial(int $id): JsonResponse
+    {
+        $vagon = Vagon::query()->findOrFail($id);
+
+        $eventos = VagonHistorial::query()
+            ->with([
+                'importacion:id,archivo_nombre,created_at',
+                'usuario:id,name',
+            ])
+            ->where('vagon_id', $vagon->id)
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get()
+            ->map(function (VagonHistorial $h) {
+                return [
+                    'id' => $h->id,
+                    'fecha' => optional($h->created_at)->format('d/m/Y H:i:s'),
+                    'origen' => $h->origen,
+                    'origen_txt' => $h->origen === 'importacion' ? 'Importación Excel' : 'Edición manual',
+                    'archivo' => optional($h->importacion)->archivo_nombre,
+                    'usuario' => optional($h->usuario)->name,
+                    'cambio_estatus' => (bool) $h->cambio_estatus,
+                    'estatus_viaje_anterior' => $h->estatus_viaje_anterior,
+                    'estatus_viaje_nuevo' => $h->estatus_viaje_nuevo,
+                    'tipo_embarque_anterior' => $h->tipo_embarque_anterior,
+                    'tipo_embarque_nuevo' => $h->tipo_embarque_nuevo,
+                    'estatus_viaje_anterior_clase' => VagonColumnas::claseBadge('estatus_viaje', $h->estatus_viaje_anterior),
+                    'estatus_viaje_nuevo_clase' => VagonColumnas::claseBadge('estatus_viaje', $h->estatus_viaje_nuevo),
+                    'tipo_embarque_anterior_clase' => VagonColumnas::claseBadge('tipo_embarque', $h->tipo_embarque_anterior),
+                    'tipo_embarque_nuevo_clase' => VagonColumnas::claseBadge('tipo_embarque', $h->tipo_embarque_nuevo),
+                    'cambios' => $h->cambios ?? [],
+                ];
+            });
+
+        return response()->json([
+            'ok' => true,
+            'vagon' => [
+                'id' => $vagon->id,
+                'equipo' => $vagon->equipo,
+                'tipo_embarque' => $vagon->tipo_embarque,
+                'estatus_viaje' => $vagon->estatus_viaje,
+                'estacion' => $vagon->estacion,
+                'ultima_actualizacion' => optional($vagon->ultima_actualizacion_at)->format('d/m/Y H:i'),
+            ],
+            'eventos' => $eventos,
+        ]);
+    }
+
+    public function guardarEstatus(Request $request)
+    {
+        $data = $request->validate([
+            'nombre' => 'required|string|max:80',
+            'clase' => 'required|string|in:'.implode(',', array_keys(VagonEstatus::CLASES)),
+            'orden' => 'nullable|integer|min:0',
+        ]);
+
+        $nombre = trim($data['nombre']);
+        if (VagonEstatus::query()->where('nombre', $nombre)->exists()) {
+            return back()->with('warning', 'Ese estatus ya existe en el catálogo.');
+        }
+
+        VagonEstatus::query()->create([
+            'nombre' => $nombre,
+            'clase' => $data['clase'],
+            'activo' => true,
+            'orden' => isset($data['orden']) ? (int) $data['orden'] : ((int) VagonEstatus::query()->max('orden') + 1),
+        ]);
+
+        return redirect()
+            ->route('vagones.index', $request->only(['alcance', 'equipo', 'estacion', 'tipo_embarque', 'estatus_viaje', 'q']))
+            ->with('success', 'Estatus agregado al catálogo.');
+    }
+
+    public function actualizarEstatus(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'nombre' => 'required|string|max:80',
+            'clase' => 'required|string|in:'.implode(',', array_keys(VagonEstatus::CLASES)),
+            'orden' => 'nullable|integer|min:0',
+            'activo' => 'nullable|boolean',
+        ]);
+
+        $row = VagonEstatus::query()->findOrFail($id);
+        $nombre = trim($data['nombre']);
+        $dup = VagonEstatus::query()->where('nombre', $nombre)->where('id', '!=', $id)->exists();
+        if ($dup) {
+            return back()->with('warning', 'Ya hay otro estatus con ese nombre.');
+        }
+
+        $row->update([
+            'nombre' => $nombre,
+            'clase' => $data['clase'],
+            'orden' => isset($data['orden']) ? (int) $data['orden'] : $row->orden,
+            'activo' => $request->boolean('activo'),
+        ]);
+
+        return redirect()
+            ->route('vagones.index', $request->only(['alcance', 'equipo', 'estacion', 'tipo_embarque', 'estatus_viaje', 'q']))
+            ->with('success', 'Estatus actualizado.');
+    }
+
+    public function eliminarEstatus(int $id)
+    {
+        $row = VagonEstatus::query()->findOrFail($id);
+        $row->delete();
+
+        return redirect()
+            ->route('vagones.index')
+            ->with('success', 'Estatus eliminado del catálogo.');
     }
 }

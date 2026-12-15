@@ -869,6 +869,10 @@ Route::get('/proyectos/facturacion/{idProyecto}/{idPartida}', [AdminProyectoCont
     Route::get('/vagones', [\App\Http\Controllers\VagonController::class, 'index'])->name('vagones.index');
     Route::post('/vagones/importar', [\App\Http\Controllers\VagonController::class, 'importar'])->name('vagones.importar');
     Route::post('/vagones/columnas', [\App\Http\Controllers\VagonController::class, 'guardarColumnas'])->name('vagones.columnas.guardar');
+    Route::post('/vagones/estatus', [\App\Http\Controllers\VagonController::class, 'guardarEstatus'])->name('vagones.estatus.guardar');
+    Route::post('/vagones/estatus/{id}', [\App\Http\Controllers\VagonController::class, 'actualizarEstatus'])->name('vagones.estatus.actualizar');
+    Route::delete('/vagones/estatus/{id}', [\App\Http\Controllers\VagonController::class, 'eliminarEstatus'])->name('vagones.estatus.eliminar');
+    Route::get('/vagones/{id}/historial', [\App\Http\Controllers\VagonController::class, 'historial'])->name('vagones.historial');
     Route::post('/vagones/{id}/celda', [\App\Http\Controllers\VagonController::class, 'editarCelda'])->name('vagones.celda.editar');
     Route::get('/programacion-embarques', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'index'])->name('programacion-embarques.index');
     Route::post('/programacion-embarques', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'store'])->name('programacion-embarques.store');

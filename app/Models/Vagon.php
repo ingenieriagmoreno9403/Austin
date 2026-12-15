@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Vagon extends Model
 {
@@ -44,6 +45,7 @@ class Vagon extends Model
         'destino_en_linea',
         'estatus_situado',
         'fecha_situado',
+        'fecha_descarga',
         'longitud_carro',
         'ton_neta',
         'peso_tara',
@@ -64,6 +66,7 @@ class Vagon extends Model
         'eti' => 'datetime',
         'dia_remitido' => 'datetime',
         'fecha_situado' => 'datetime',
+        'fecha_descarga' => 'datetime',
         'ultima_actualizacion_at' => 'datetime',
         'ton_neta' => 'float',
         'peso_tara' => 'float',
@@ -76,5 +79,10 @@ class Vagon extends Model
     public function ultimaImportacion(): BelongsTo
     {
         return $this->belongsTo(VagonImportacion::class, 'ultima_importacion_id');
+    }
+
+    public function historial(): HasMany
+    {
+        return $this->hasMany(VagonHistorial::class, 'vagon_id')->orderByDesc('id');
     }
 }
