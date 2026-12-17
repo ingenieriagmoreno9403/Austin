@@ -82,8 +82,8 @@
                         <i class="fa-solid fa-calendar-check"></i>
                     </div>
                     <div>
-                        <h2 class="mb-0 text-marino fw-bold">Programación de embarques de Dinamita</h2>
-                        <p class="text-muted mb-0">Explosivos · Crea tu tabla con clientes, fechas y productos/tipos administrables</p>
+                        <h2 class="mb-0 text-marino fw-bold">Programación de embarques — Ventas / Compras</h2>
+                        <p class="text-muted mb-0">Lo que ventas y compras programan para embarcar. Producción captura lo que va a fabricar en su propia pantalla.</p>
                     </div>
                 </div>
                 <div class="d-flex gap-2 align-items-center flex-wrap">
@@ -98,6 +98,7 @@
                             </select>
                         </form>
                     @endif
+                    <a href="{{ url('/programa-produccion') }}" class="btn btn-outline-secondary btn-sm">Ir a Producción</a>
                     <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#modalCatalogo">
                         <i class="fa-solid fa-boxes-stacked me-1"></i> Catálogo SAP
                     </button>

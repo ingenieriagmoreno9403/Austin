@@ -891,6 +891,15 @@ Route::get('/proyectos/facturacion/{idProyecto}/{idPartida}', [AdminProyectoCont
     Route::put('/programacion-embarques/catalogo/productos/{id}', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'actualizarProductoSap'])->name('programacion-embarques.catalogo.producto.update');
     Route::post('/programacion-embarques/catalogo/tipos', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'crearTipo'])->name('programacion-embarques.catalogo.tipo');
     Route::put('/programacion-embarques/catalogo/tipos/{id}', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'actualizarTipoSap'])->name('programacion-embarques.catalogo.tipo.update');
+    Route::get('/programa-produccion', [\App\Http\Controllers\ProgramaProduccionController::class, 'index'])->name('programa-produccion.index');
+    Route::post('/programa-produccion', [\App\Http\Controllers\ProgramaProduccionController::class, 'store'])->name('programa-produccion.store');
+    Route::post('/programa-produccion/{id}/copiar-embarque', [\App\Http\Controllers\ProgramaProduccionController::class, 'copiarEmbarque'])->name('programa-produccion.copiar');
+    Route::post('/programa-produccion/{id}/columnas', [\App\Http\Controllers\ProgramaProduccionController::class, 'agregarColumna'])->name('programa-produccion.columnas.agregar');
+    Route::delete('/programa-produccion/{id}/columnas/{columnaId}', [\App\Http\Controllers\ProgramaProduccionController::class, 'eliminarColumna'])->name('programa-produccion.columnas.eliminar');
+    Route::post('/programa-produccion/{id}/filas', [\App\Http\Controllers\ProgramaProduccionController::class, 'agregarFila'])->name('programa-produccion.filas.agregar');
+    Route::post('/programa-produccion/{id}/filas/{filaId}', [\App\Http\Controllers\ProgramaProduccionController::class, 'actualizarFila'])->name('programa-produccion.filas.actualizar');
+    Route::delete('/programa-produccion/{id}/filas/{filaId}', [\App\Http\Controllers\ProgramaProduccionController::class, 'eliminarFila'])->name('programa-produccion.filas.eliminar');
+    Route::post('/programa-produccion/{id}/cantidades', [\App\Http\Controllers\ProgramaProduccionController::class, 'guardarCantidad'])->name('programa-produccion.cantidades.guardar');
     Route::post('/pedidos/logistica/rutas', [VentasController::class, 'crearRutaLogistica'])->name('ventas.pedidos.logistica.crear_ruta');
     Route::post('/pedidos/logistica/rutas/{rutaId}/agregar', [VentasController::class, 'agregarPedidosRutaLogistica'])->name('ventas.pedidos.logistica.agregar');
     Route::delete('/pedidos/logistica/rutas/{rutaId}', [VentasController::class, 'eliminarRutaLogistica'])->name('ventas.pedidos.logistica.eliminar');
