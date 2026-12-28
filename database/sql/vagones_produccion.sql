@@ -489,30 +489,54 @@ CREATE TABLE IF NOT EXISTS `tbl_prog_prod_cantidades` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =============================================================================
--- 4. MENÚ Y PERMISOS — DEPARTAMENTO 25
+-- 4. MENÚ Y PERMISOS — DEPARTAMENTO VAGONES
 -- =============================================================================
+INSERT INTO `tbldepartamentos` (`orden`, `nombre`, `descripcion`, `id_empresa`, `icon`, `created_at`, `updated_at`)
+SELECT 21, 'Vagones', 'vagones',
+  COALESCE((SELECT `id_empresa` FROM `tbldepartamentos` WHERE `id` = 25 LIMIT 1), (SELECT `id_empresa` FROM `tbldepartamentos` ORDER BY `id` LIMIT 1)),
+  'fa-solid fa-train', NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM `tbldepartamentos` WHERE `nombre` = 'Vagones' OR `descripcion` = 'vagones');
+
 INSERT INTO `tblvistas` (`nombre`, `descripcion`, `iddepartamento`, `orden`, `estado`, `created_at`, `updated_at`)
-SELECT 'Logística de vagones', 'vagones', 25, 5, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `tblvistas` WHERE `descripcion` = 'vagones');
-UPDATE `tblvistas` SET `nombre` = 'Logística de vagones', `iddepartamento` = 25, `orden` = 5, `estado` = 1, `updated_at` = NOW() WHERE `descripcion` = 'vagones';
+SELECT 'Logística de vagones', 'vagones', d.`id`, 1, 1, NOW(), NOW()
+FROM `tbldepartamentos` d
+WHERE (d.`nombre` = 'Vagones' OR d.`descripcion` = 'vagones')
+  AND NOT EXISTS (SELECT 1 FROM `tblvistas` WHERE `descripcion` = 'vagones')
+LIMIT 1;
+UPDATE `tblvistas` v
+INNER JOIN `tbldepartamentos` d ON d.`nombre` = 'Vagones' OR d.`descripcion` = 'vagones'
+SET v.`nombre` = 'Logística de vagones', v.`iddepartamento` = d.`id`, v.`orden` = 1, v.`estado` = 1, v.`updated_at` = NOW()
+WHERE v.`descripcion` = 'vagones';
 
 INSERT INTO `tblacciones` (`nombre_accion`, `descripcion_accion`, `idvista`, `created_at`, `updated_at`)
 SELECT 'ver_logistica_vagones', 'Ver logística de vagones', (SELECT `id` FROM `tblvistas` WHERE `descripcion` = 'vagones' LIMIT 1), NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `tblacciones` WHERE `nombre_accion` = 'ver_logistica_vagones');
 
 INSERT INTO `tblvistas` (`nombre`, `descripcion`, `iddepartamento`, `orden`, `estado`, `created_at`, `updated_at`)
-SELECT 'Embarques Ventas/Compras', 'programacion-embarques', 25, 6, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `tblvistas` WHERE `descripcion` = 'programacion-embarques');
-UPDATE `tblvistas` SET `nombre` = 'Embarques Ventas/Compras', `iddepartamento` = 25, `orden` = 6, `estado` = 1, `updated_at` = NOW() WHERE `descripcion` = 'programacion-embarques';
+SELECT 'Embarques Ventas/Compras', 'programacion-embarques', d.`id`, 2, 1, NOW(), NOW()
+FROM `tbldepartamentos` d
+WHERE (d.`nombre` = 'Vagones' OR d.`descripcion` = 'vagones')
+  AND NOT EXISTS (SELECT 1 FROM `tblvistas` WHERE `descripcion` = 'programacion-embarques')
+LIMIT 1;
+UPDATE `tblvistas` v
+INNER JOIN `tbldepartamentos` d ON d.`nombre` = 'Vagones' OR d.`descripcion` = 'vagones'
+SET v.`nombre` = 'Embarques Ventas/Compras', v.`iddepartamento` = d.`id`, v.`orden` = 2, v.`estado` = 1, v.`updated_at` = NOW()
+WHERE v.`descripcion` = 'programacion-embarques';
 
 INSERT INTO `tblacciones` (`nombre_accion`, `descripcion_accion`, `idvista`, `created_at`, `updated_at`)
 SELECT 'ver_programacion_embarques', 'Embarques ventas/compras', (SELECT `id` FROM `tblvistas` WHERE `descripcion` = 'programacion-embarques' LIMIT 1), NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `tblacciones` WHERE `nombre_accion` = 'ver_programacion_embarques');
 
 INSERT INTO `tblvistas` (`nombre`, `descripcion`, `iddepartamento`, `orden`, `estado`, `created_at`, `updated_at`)
-SELECT 'Producción explosivos', 'programa-produccion', 25, 7, 1, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `tblvistas` WHERE `descripcion` = 'programa-produccion');
-UPDATE `tblvistas` SET `nombre` = 'Producción explosivos', `iddepartamento` = 25, `orden` = 7, `estado` = 1, `updated_at` = NOW() WHERE `descripcion` = 'programa-produccion';
+SELECT 'Producción explosivos', 'programa-produccion', d.`id`, 3, 1, NOW(), NOW()
+FROM `tbldepartamentos` d
+WHERE (d.`nombre` = 'Vagones' OR d.`descripcion` = 'vagones')
+  AND NOT EXISTS (SELECT 1 FROM `tblvistas` WHERE `descripcion` = 'programa-produccion')
+LIMIT 1;
+UPDATE `tblvistas` v
+INNER JOIN `tbldepartamentos` d ON d.`nombre` = 'Vagones' OR d.`descripcion` = 'vagones'
+SET v.`nombre` = 'Producción explosivos', v.`iddepartamento` = d.`id`, v.`orden` = 3, v.`estado` = 1, v.`updated_at` = NOW()
+WHERE v.`descripcion` = 'programa-produccion';
 
 INSERT INTO `tblacciones` (`nombre_accion`, `descripcion_accion`, `idvista`, `created_at`, `updated_at`)
 SELECT 'ver_programa_produccion', 'Produccion explosivos', (SELECT `id` FROM `tblvistas` WHERE `descripcion` = 'programa-produccion' LIMIT 1), NOW(), NOW()
