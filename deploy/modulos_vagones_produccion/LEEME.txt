@@ -1,0 +1,24 @@
+﻿PAQUETE PARA PRODUCCION - Modulos de Logistica (Depto 25)
+Fecha: 28/12/2026
+
+1) Primero corre el SQL:
+   database\sql\vagones_produccion.sql
+   (en phpMyAdmin o consola MySQL de produccion)
+
+2) Luego copia los archivos de este paquete a la misma ruta en el servidor.
+   Conserva la estructura de carpetas.
+
+3) routes\web.php es un archivo compartido.
+   Si en produccion hay rutas que no estan en tu copia local, NO lo reemplaces entero.
+   Pega el contenido de RUTAS_PARA_AGREGAR_EN_web.php.txt
+   dentro del grupo de rutas autenticadas, junto a las demas rutas.
+
+4) En el servidor:
+   php artisan view:clear
+   php artisan route:clear
+   php artisan cache:clear
+
+5) Entra a:
+   /vagones
+   /programacion-embarques
+   /programa-produccion
