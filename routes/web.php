@@ -900,6 +900,18 @@ Route::get('/proyectos/facturacion/{idProyecto}/{idPartida}', [AdminProyectoCont
     Route::post('/programa-produccion/{id}/filas/{filaId}', [\App\Http\Controllers\ProgramaProduccionController::class, 'actualizarFila'])->name('programa-produccion.filas.actualizar');
     Route::delete('/programa-produccion/{id}/filas/{filaId}', [\App\Http\Controllers\ProgramaProduccionController::class, 'eliminarFila'])->name('programa-produccion.filas.eliminar');
     Route::post('/programa-produccion/{id}/cantidades', [\App\Http\Controllers\ProgramaProduccionController::class, 'guardarCantidad'])->name('programa-produccion.cantidades.guardar');
+    Route::get('/reportes-abastecimiento', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'index'])->name('reportes.abastecimiento.index');
+    Route::get('/reportes-abastecimiento/resumen-diario', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'resumenDiario'])->name('reportes.abastecimiento.resumen');
+    Route::get('/reportes-abastecimiento/resumen-diario/exportar', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'exportarResumenDiario'])->name('reportes.abastecimiento.resumen.exportar');
+    Route::get('/reportes-abastecimiento/ventas-fcst', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'ventasFcst'])->name('reportes.abastecimiento.fcst');
+    Route::post('/reportes-abastecimiento/ventas-fcst', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'guardarVentasFcst'])->name('reportes.abastecimiento.fcst.guardar');
+    Route::get('/reportes-abastecimiento/ventas-fcst/exportar', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'exportarVentasFcst'])->name('reportes.abastecimiento.fcst.exportar');
+    Route::get('/reportes-abastecimiento/ansol', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'ansol'])->name('reportes.abastecimiento.ansol');
+    Route::post('/reportes-abastecimiento/ansol', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'guardarAnsol'])->name('reportes.abastecimiento.ansol.guardar');
+    Route::get('/reportes-abastecimiento/ansol/exportar', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'exportarAnsol'])->name('reportes.abastecimiento.ansol.exportar');
+    Route::get('/reportes-abastecimiento/anld', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'anld'])->name('reportes.abastecimiento.anld');
+    Route::post('/reportes-abastecimiento/anld', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'guardarAnld'])->name('reportes.abastecimiento.anld.guardar');
+    Route::get('/reportes-abastecimiento/anld/exportar', [\App\Http\Controllers\ReportesAbastecimientoController::class, 'exportarAnld'])->name('reportes.abastecimiento.anld.exportar');
     Route::post('/pedidos/logistica/rutas', [VentasController::class, 'crearRutaLogistica'])->name('ventas.pedidos.logistica.crear_ruta');
     Route::post('/pedidos/logistica/rutas/{rutaId}/agregar', [VentasController::class, 'agregarPedidosRutaLogistica'])->name('ventas.pedidos.logistica.agregar');
     Route::delete('/pedidos/logistica/rutas/{rutaId}', [VentasController::class, 'eliminarRutaLogistica'])->name('ventas.pedidos.logistica.eliminar');
@@ -1415,37 +1427,4 @@ Route::get('/proyectos/facturacion/{idProyecto}/{idPartida}', [AdminProyectoCont
    // Ruta para facturación de proyectos
     Route::get('/facturacion-proyecto/{id}/{servicio}/{id_division}', [TimbrarNominaController::class, 'FacturacionProyecto'])->name('facturacion.proyecto');
 
-    Route::get('/vagones', [\App\Http\Controllers\VagonController::class, 'index'])->name('vagones.index');
-    Route::post('/vagones/importar', [\App\Http\Controllers\VagonController::class, 'importar'])->name('vagones.importar');
-    Route::post('/vagones/columnas', [\App\Http\Controllers\VagonController::class, 'guardarColumnas'])->name('vagones.columnas.guardar');
-    Route::post('/vagones/estatus', [\App\Http\Controllers\VagonController::class, 'guardarEstatus'])->name('vagones.estatus.guardar');
-    Route::post('/vagones/estatus/{id}', [\App\Http\Controllers\VagonController::class, 'actualizarEstatus'])->name('vagones.estatus.actualizar');
-    Route::delete('/vagones/estatus/{id}', [\App\Http\Controllers\VagonController::class, 'eliminarEstatus'])->name('vagones.estatus.eliminar');
-    Route::get('/vagones/{id}/historial', [\App\Http\Controllers\VagonController::class, 'historial'])->name('vagones.historial');
-    Route::post('/vagones/{id}/celda', [\App\Http\Controllers\VagonController::class, 'editarCelda'])->name('vagones.celda.editar');
-    Route::get('/programacion-embarques', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'index'])->name('programacion-embarques.index');
-    Route::post('/programacion-embarques', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'store'])->name('programacion-embarques.store');
-    Route::get('/programacion-embarques/ajax/clientes', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'clientesPorEmpresa'])->name('programacion-embarques.ajax.clientes');
-    Route::get('/programacion-embarques/ajax/clientes-sap', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'buscarClientesSap'])->name('programacion-embarques.ajax.clientes_sap');
-    Route::post('/programacion-embarques/ajax/clientes-manual', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'crearClienteManual'])->name('programacion-embarques.ajax.clientes_manual');
-    Route::get('/programacion-embarques/ajax/tipos', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'tiposPorProducto'])->name('programacion-embarques.ajax.tipos');
-    Route::post('/programacion-embarques/{id}/columnas', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'agregarColumna'])->name('programacion-embarques.columnas.agregar');
-    Route::delete('/programacion-embarques/{id}/columnas/{columnaId}', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'eliminarColumna'])->name('programacion-embarques.columnas.eliminar');
-    Route::post('/programacion-embarques/{id}/filas', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'agregarFila'])->name('programacion-embarques.filas.agregar');
-    Route::delete('/programacion-embarques/{id}/filas/{filaId}', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'eliminarFila'])->name('programacion-embarques.filas.eliminar');
-    Route::post('/programacion-embarques/{id}/cantidades', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'guardarCantidad'])->name('programacion-embarques.cantidades.guardar');
-    Route::get('/programacion-embarques/catalogo', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'catalogoJson'])->name('programacion-embarques.catalogo.index');
-    Route::get('/programacion-embarques/ajax/articulos-sap', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'buscarArticulosSap'])->name('programacion-embarques.ajax.articulos_sap');
-    Route::post('/programacion-embarques/catalogo/productos', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'crearProducto'])->name('programacion-embarques.catalogo.producto');
-    Route::put('/programacion-embarques/catalogo/productos/{id}', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'actualizarProductoSap'])->name('programacion-embarques.catalogo.producto.update');
-    Route::post('/programacion-embarques/catalogo/tipos', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'crearTipo'])->name('programacion-embarques.catalogo.tipo');
-    Route::put('/programacion-embarques/catalogo/tipos/{id}', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'actualizarTipoSap'])->name('programacion-embarques.catalogo.tipo.update');
-    Route::get('/programa-produccion', [\App\Http\Controllers\ProgramaProduccionController::class, 'index'])->name('programa-produccion.index');
-    Route::post('/programa-produccion', [\App\Http\Controllers\ProgramaProduccionController::class, 'store'])->name('programa-produccion.store');
-    Route::post('/programa-produccion/{id}/copiar-embarque', [\App\Http\Controllers\ProgramaProduccionController::class, 'copiarEmbarque'])->name('programa-produccion.copiar');
-    Route::post('/programa-produccion/{id}/columnas', [\App\Http\Controllers\ProgramaProduccionController::class, 'agregarColumna'])->name('programa-produccion.columnas.agregar');
-    Route::delete('/programa-produccion/{id}/columnas/{columnaId}', [\App\Http\Controllers\ProgramaProduccionController::class, 'eliminarColumna'])->name('programa-produccion.columnas.eliminar');
-    Route::post('/programa-produccion/{id}/filas', [\App\Http\Controllers\ProgramaProduccionController::class, 'agregarFila'])->name('programa-produccion.filas.agregar');
-    Route::post('/programa-produccion/{id}/filas/{filaId}', [\App\Http\Controllers\ProgramaProduccionController::class, 'actualizarFila'])->name('programa-produccion.filas.actualizar');
-    Route::delete('/programa-produccion/{id}/filas/{filaId}', [\App\Http\Controllers\ProgramaProduccionController::class, 'eliminarFila'])->name('programa-produccion.filas.eliminar');
-    Route::post('/programa-produccion/{id}/cantidades', [\App\Http\Controllers\ProgramaProduccionController::class, 'guardarCantidad'])->name('programa-produccion.cantidades.guardar');
+    
