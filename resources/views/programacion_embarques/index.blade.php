@@ -98,6 +98,7 @@
                             </select>
                         </form>
                     @endif
+                    <a href="{{ route('resumen.programa.embarque', $programa ? ['programa_id' => $programa->id] : []) }}" class="btn btn-outline-secondary btn-sm">Resumen por fecha</a>
                     <a href="{{ url('/programa-produccion') }}" class="btn btn-outline-secondary btn-sm">Ir a Producción</a>
                     <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#modalCatalogo">
                         <i class="fa-solid fa-boxes-stacked me-1"></i> Catálogo SAP

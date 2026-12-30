@@ -91,6 +91,7 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <a class="btn btn-outline-secondary btn-sm" href="{{ route('programacion-embarques.index') }}">Embarques</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="{{ route('resumen.programa.embarque') }}">Resumen de embarque</a>
                     <a class="btn btn-outline-secondary btn-sm" href="{{ route('programa-produccion.index') }}">Producción</a>
                 </div>
             </div>

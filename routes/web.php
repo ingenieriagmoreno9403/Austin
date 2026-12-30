@@ -875,6 +875,8 @@ Route::get('/proyectos/facturacion/{idProyecto}/{idPartida}', [AdminProyectoCont
     Route::get('/vagones/{id}/historial', [\App\Http\Controllers\VagonController::class, 'historial'])->name('vagones.historial');
     Route::post('/vagones/{id}/celda', [\App\Http\Controllers\VagonController::class, 'editarCelda'])->name('vagones.celda.editar');
     Route::get('/programacion-embarques', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'index'])->name('programacion-embarques.index');
+    Route::get('/resumen-programa-embarque', [\App\Http\Controllers\ResumenProgramaEmbarqueController::class, 'index'])->name('resumen.programa.embarque');
+    Route::get('/resumen-programa-embarque/exportar', [\App\Http\Controllers\ResumenProgramaEmbarqueController::class, 'exportar'])->name('resumen.programa.embarque.exportar');
     Route::post('/programacion-embarques', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'store'])->name('programacion-embarques.store');
     Route::get('/programacion-embarques/ajax/clientes', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'clientesPorEmpresa'])->name('programacion-embarques.ajax.clientes');
     Route::get('/programacion-embarques/ajax/clientes-sap', [\App\Http\Controllers\ProgramacionEmbarquesController::class, 'buscarClientesSap'])->name('programacion-embarques.ajax.clientes_sap');

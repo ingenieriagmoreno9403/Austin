@@ -76,6 +76,25 @@ class ResumenDiarioAbastecimiento
             ->get(['id', 'nombre', 'mes', 'anio', 'tipo_hoja']);
     }
 
+    public static function calcularEmbarques(?int $programaId, ?string $desde, ?string $hasta): array
+    {
+        $programas = self::programas('embarques');
+        $programa = $programaId
+            ? $programas->firstWhere('id', $programaId)
+            : $programas->first();
+
+        if (! $desde && ! $hasta && $programa) {
+            [$desde, $hasta] = self::mesPrograma($programa);
+        }
+
+        $reporte = self::calcular('embarques', $programa ? (int) $programa->id : null, $desde, $hasta);
+        $reporte['desde'] = $desde;
+        $reporte['hasta'] = $hasta;
+        $reporte['totales']['anld_kg'] = $reporte['totales']['anld'] * 1000;
+
+        return $reporte;
+    }
+
     public static function calcular(string $fuente, ?int $programaId, ?string $desde, ?string $hasta): array
     {
         $fuente = $fuente === 'produccion' ? 'produccion' : 'embarques';
@@ -220,6 +239,19 @@ class ResumenDiarioAbastecimiento
             'filas' => $filas,
             'sin_fecha' => $sinFecha,
         ];
+    }
+
+    private static function mesPrograma($programa): array
+    {
+        $mes = (int) ($programa->mes ?? 0);
+        $anio = (int) ($programa->anio ?? 0);
+        if ($mes < 1 || $mes > 12 || $anio < 2020) {
+            return [null, null];
+        }
+
+        $inicio = \Carbon\Carbon::create($anio, $mes, 1);
+
+        return [$inicio->toDateString(), $inicio->copy()->endOfMonth()->toDateString()];
     }
 
     private static function totalesVacios(): array
